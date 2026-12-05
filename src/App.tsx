@@ -401,12 +401,17 @@ export default function App() {
       localStorage.setItem('cbe_active_user_phone', targetPhone);
     }
 
+    let createdTx: Transaction = newTx;
+
     // 1. Process transfer in local database: debits sender, and credits receiver if receiver exists!
     try {
       const transferRes = executeBirrTransfer(targetPhone, newTx);
       setAccounts(transferRes.senderAccounts);
       setTransactions(transferRes.senderTransactions);
       seenTxIdsRef.current = new Set(transferRes.senderTransactions.map((t) => t.id));
+      if (transferRes.senderTransactions[0]) {
+        createdTx = transferRes.senderTransactions[0];
+      }
     } catch (err) {
       console.error('Local transfer error:', err);
       // Fallback deduction
@@ -422,6 +427,9 @@ export default function App() {
         });
       });
     }
+
+    // Show CBE Text notification banner for sent/received transaction (with X dismiss button)
+    setLatestIncomingSmsTx(createdTx);
 
     // 2. Sync to server database (atomic debit + receiver credit)
     try {
@@ -441,6 +449,12 @@ export default function App() {
         if (data.senderTransactions) {
           setTransactions(data.senderTransactions);
           seenTxIdsRef.current = new Set(data.senderTransactions.map((t: Transaction) => t.id));
+          if (
+            data.senderTransactions[0] &&
+            localStorage.getItem(seenInflowStorageKey(targetPhone)) !== data.senderTransactions[0].id
+          ) {
+            setLatestIncomingSmsTx(data.senderTransactions[0]);
+          }
           updateUserRecord(targetPhone, {
             accounts: data.senderAccounts,
             transactions: data.senderTransactions,
