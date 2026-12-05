@@ -138,6 +138,9 @@ export default function App() {
   const lastLocalMutationAtRef = useRef<number>(0);
   const seenTxIdsRef = useRef<Set<string> | null>(null);
 
+  const seenInflowStorageKey = (phone: string) =>
+    `cbe_dismissed_inflow_${phone.replace(/\D/g, '')}`;
+
   // State synchronization with user database & backend
   const fetchState = async () => {
     const targetPhone = (activeUserPhone || userProfile.phone || '').trim();
@@ -152,7 +155,17 @@ export default function App() {
       setAccounts(localUser.accounts);
       setTransactions(localUser.transactions);
       if (seenTxIdsRef.current === null) {
-        seenTxIdsRef.current = new Set((localUser.transactions || []).map((t) => t.id));
+        const localTxs = localUser.transactions || [];
+        seenTxIdsRef.current = new Set(localTxs.map((t) => t.id));
+        const newestRealInflow = localTxs.find(
+          (tx) => tx.type === 'inflow' && tx.id.startsWith('FT-IN-')
+        );
+        if (
+          newestRealInflow &&
+          localStorage.getItem(seenInflowStorageKey(targetPhone)) !== newestRealInflow.id
+        ) {
+          setLatestIncomingSmsTx(newestRealInflow);
+        }
       }
     }
 
@@ -170,6 +183,16 @@ export default function App() {
             );
             if (newlyCredited) {
               setLatestIncomingSmsTx(newlyCredited);
+            }
+          } else {
+            const newestRealInflow = serverTxs.find(
+              (tx) => tx.type === 'inflow' && tx.id.startsWith('FT-IN-')
+            );
+            if (
+              newestRealInflow &&
+              localStorage.getItem(seenInflowStorageKey(targetPhone)) !== newestRealInflow.id
+            ) {
+              setLatestIncomingSmsTx(newestRealInflow);
             }
           }
           seenTxIdsRef.current = new Set(serverTxs.map((t) => t.id));
@@ -512,7 +535,13 @@ export default function App() {
           transactions={transactions}
           onOpenReceipt={(tx) => setActiveReceiptModalTx(tx)}
           latestIncomingSmsTx={latestIncomingSmsTx}
-          onDismissIncomingSms={() => setLatestIncomingSmsTx(null)}
+          onDismissIncomingSms={() => {
+            const targetPhone = (activeUserPhone || userProfile.phone || '').trim();
+            if (targetPhone && latestIncomingSmsTx?.id) {
+              localStorage.setItem(seenInflowStorageKey(targetPhone), latestIncomingSmsTx.id);
+            }
+            setLatestIncomingSmsTx(null);
+          }}
         />
       )}
 

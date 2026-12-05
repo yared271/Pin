@@ -44,8 +44,8 @@ import {
 import { CbeLogo } from './CbeLogo';
 import { CbeAccount, Language, Transaction } from '../types/banking';
 import { formatCurrency } from '../utils/smsParser';
-import { formatEnglishNameOnly, formatCbeName } from '../utils/userDatabase';
-import { formatCbeSmsMessage, formatEtbNumber } from '../utils/cbeSmsFormatter';
+import { formatCbeName } from '../utils/userDatabase';
+import { formatCbeSmsMessage } from '../utils/cbeSmsFormatter';
 import { LanguageModal, EthiopiaFlagIcon, UsaFlagIcon } from './LanguageModal';
 import { CbeSmsModal } from './CbeSmsModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -120,7 +120,6 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
   const [currentDateStr, setCurrentDateStr] = useState('');
   const [showLangModal, setShowLangModal] = useState(false);
   const [showCbeSmsModal, setShowCbeSmsModal] = useState(false);
-  const [hasUnreadSms, setHasUnreadSms] = useState(false);
   const [activeNavTab, setActiveNavTab] = useState<'home' | 'transactions' | 'settings'>('home');
   const [txFilterType, setTxFilterType] = useState<'all' | 'debited' | 'credited'>('all');
   const [txSearchQuery, setTxSearchQuery] = useState('');
@@ -137,12 +136,6 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
   const [biometricEnabled, setBiometricEnabled] = useState(true);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [privacyModalType, setPrivacyModalType] = useState<'privacy' | 'terms'>('privacy');
-
-  useEffect(() => {
-    if (latestIncomingSmsTx) {
-      setHasUnreadSms(true);
-    }
-  }, [latestIncomingSmsTx]);
 
   useEffect(() => {
     const updateDateTime = () => {
@@ -233,55 +226,60 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
     }
   };
 
-  const latestSmsSourceTx: Transaction | null =
-    latestIncomingSmsTx || (transactions.length > 0 ? transactions[0] : null);
-  const homeSmsPreview = latestSmsSourceTx
-    ? formatCbeSmsMessage(latestSmsSourceTx, userName, account.accountNumber, account.balance)
-    : null;
+  const incomingSmsFormatted =
+    latestIncomingSmsTx && latestIncomingSmsTx.type === 'inflow'
+      ? formatCbeSmsMessage(latestIncomingSmsTx, userName, account.accountNumber, account.balance)
+      : null;
 
   return (
     <div className="w-full max-w-[420px] h-[100dvh] sm:h-[820px] sm:max-h-[92dvh] bg-[#f8f9fa] text-slate-800 flex flex-col mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
-      {/* Live Incoming CBE SMS Toast Notification */}
-      {latestIncomingSmsTx && !showCbeSmsModal && (
-        <div className="absolute top-3 left-3 right-3 z-50 bg-[#1b180e]/95 text-[#f3eee0] px-3.5 py-3 rounded-2xl shadow-2xl border border-[#c5ad69]/40 backdrop-blur-xs flex items-start gap-2.5 animate-in fade-in slide-in-from-top-4 duration-300">
+      {/* Top Phone-Style CBE Text Notification (shown ONLY when money enters, with X close button) */}
+      {incomingSmsFormatted && !showCbeSmsModal && (
+        <div className="absolute top-2.5 left-2.5 right-2.5 z-50 bg-[#1b180e]/95 text-[#f3eee0] px-3.5 py-3 rounded-[22px] shadow-2xl border border-[#c5ad69]/45 backdrop-blur-md flex items-start gap-2.5 animate-in fade-in slide-in-from-top-4 duration-300">
           <button
             type="button"
             onClick={() => {
-              setHasUnreadSms(false);
               setShowCbeSmsModal(true);
               onDismissIncomingSms?.();
             }}
             className="flex items-start gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-[#b465f0] flex items-center justify-center text-[#1b180e] shrink-0 mt-0.5">
-              <User className="w-4 h-4 fill-[#1b180e]/85 stroke-[#1b180e]" />
+            <div className="w-9 h-9 rounded-full bg-[#b465f0] flex items-center justify-center text-[#1b180e] shrink-0 mt-0.5">
+              <User className="w-4.5 h-4.5 fill-[#1b180e]/85 stroke-[#1b180e]" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#e6d598]">
-                  CBE · New Message
-                </span>
-                <span className="text-[10px] text-[#5fc0d8] font-medium">
-                  1: Ethio telecom
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="text-[12px] font-bold text-[#f5efe0] truncate">
+                    CBE
+                  </span>
+                  <span className="text-[10px] font-medium text-[#5fc0d8] shrink-0">
+                    • 1: Ethio telecom
+                  </span>
+                </div>
+                <span className="text-[10px] text-[#afa995] shrink-0">
+                  {incomingSmsFormatted.timeLabel}
                 </span>
               </div>
-              <p className="text-[11.5px] leading-snug text-[#f3eee0] line-clamp-2 mt-0.5">
-                {formatCbeSmsMessage(
-                  latestIncomingSmsTx,
-                  userName,
-                  account.accountNumber,
-                  account.balance
-                ).bodyText}
+              <p className="text-[11.5px] leading-snug text-[#ede7d5] line-clamp-2 mt-0.5">
+                {incomingSmsFormatted.bodyText}
               </p>
+              <span className="text-[10px] font-semibold text-[#e6d598] underline mt-1 inline-block">
+                {currentLang === 'am' ? 'መልዕክቱን ለማየት ይንኩ' : 'Tap to open CBE SMS'}
+              </span>
             </div>
           </button>
           <button
             type="button"
-            onClick={() => onDismissIncomingSms?.()}
-            className="p-1 rounded-full text-[#afa995] hover:text-white hover:bg-white/10 shrink-0 cursor-pointer"
-            aria-label="Dismiss message"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDismissIncomingSms?.();
+            }}
+            className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-[#e7e1cf] hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            aria-label="Close CBE Text"
+            title={currentLang === 'am' ? 'አጥፋ' : 'Close'}
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -300,7 +298,7 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
 
       {/* Dedicated High-Fidelity Settings Header Bar */}
       {activeNavTab === 'settings' && (
-        <div className="bg-[#701484] text-white px-4 py-3.5 flex items-center justify-between shrink-0 select-none relative z-30 shadow-sm">
+        <div className="bg-gradient-to-r from-[#7f138e] to-[#6a1077] text-white px-4 py-3.5 flex items-center justify-between shrink-0 select-none relative z-30 shadow-sm">
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
@@ -345,191 +343,185 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
       )}
 
       {/* Scrollable Body Area inside Phone Shell */}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col bg-[#701484]">
-      {/* 1. Purple Header Container: Greeting & Controls */}
+      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col bg-[#f4f5f7]">
+      {/* 1. Purple Header Container + Curved Sheet Overlap behind ATM Card */}
       {activeNavTab !== 'settings' && (
-        <div className="bg-[#701484] text-white pt-4 pb-2 px-3.5 relative z-10 shrink-0">
-        {/* User Greeting & Top Header Controls */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2.5">
-            {/* 4-Square Grid Button */}
-            <button
-              onClick={onOpenMyInfo || onOpenSettings}
-              className="w-9.5 h-9.5 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/10 text-white flex items-center justify-center transition-all cursor-pointer shadow-sm"
-              title={currentLang === 'am' ? 'የግል መረጃ (My Information)' : 'My Information'}
-            >
-              <Grid className="w-4.5 h-4.5" />
-            </button>
-            <div>
-              <div className="text-[10.5px] text-purple-200 font-medium leading-none mb-1">
-                {currentLang === 'am' ? 'ሰላም,' : 'Hello,'}
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="text-base font-extrabold text-white leading-tight">
+        <div className="bg-gradient-to-b from-[#7f138e] via-[#751183] to-[#6a1077] text-white pt-4 relative z-10 shrink-0">
+          {/* Top Greeting & Header Controls */}
+          <div className="flex items-center justify-between gap-2 px-4 mb-3.5">
+            <div className="flex items-center gap-2.5">
+              {/* 4-Square Grid Circular Button */}
+              <button
+                onClick={onOpenMyInfo || onOpenSettings}
+                className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border border-white/10 text-white flex items-center justify-center transition-all cursor-pointer shadow-xs"
+                title={currentLang === 'am' ? 'የግል መረጃ (My Information)' : 'My Information'}
+              >
+                <Grid className="w-4.5 h-4.5" />
+              </button>
+              <div>
+                <div className="text-[11px] text-purple-100/90 font-medium leading-none mb-1">
+                  {currentLang === 'am' ? 'ሰላም,' : 'Hello,'}
+                </div>
+                <div className="text-[15.5px] font-bold text-white leading-tight tracking-tight">
                   {userName ? userName.trim().split(' ')[0] : 'Yared'}
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Controls: Language, Refresh, Search */}
-          <div className="flex items-center gap-1.5 pr-1">
-            {/* Language Selector (Arrow removed as requested) */}
-            <button
-              onClick={() => setShowLangModal(true)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 border border-white/10 text-xs font-semibold text-white hover:bg-white/25 transition-colors cursor-pointer shadow-sm"
-            >
-              <span>{currentLang === 'am' ? 'አማርኛ' : 'English'}</span>
-            </button>
+            {/* Controls: Language dropdown, Refresh, Search */}
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowLangModal(true)}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/10 text-xs font-medium text-white hover:bg-white/25 transition-colors cursor-pointer"
+              >
+                <span>{currentLang === 'am' ? 'አማርኛ' : 'English'}</span>
+                <ChevronDown className="w-3.5 h-3.5 opacity-90" />
+              </button>
 
-            {/* Refresh Button */}
-            <button
-              onClick={handleRefresh}
-              className="w-8 h-8 rounded-full bg-white/15 border border-white/10 text-white flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer shadow-sm"
-              title={currentLang === 'am' ? 'አድስ (Refresh)' : 'Refresh'}
-            >
-              <RotateCcw className={`w-4 h-4 transition-transform ${isRefreshing ? 'animate-spin' : ''}`} />
-            </button>
+              <button
+                onClick={handleRefresh}
+                className="w-9 h-9 rounded-full bg-white/15 border border-white/10 text-white flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer"
+                title={currentLang === 'am' ? 'አድስ (Refresh)' : 'Refresh'}
+              >
+                <RotateCcw className={`w-4 h-4 transition-transform ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
 
-            {/* Search Button */}
-            <button
-              onClick={onOpenSearch}
-              className="w-8 h-8 rounded-full bg-white/15 border border-white/10 text-white flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer shadow-sm"
-              title={currentLang === 'am' ? 'ፈልግ (Search)' : 'Search'}
-            >
-              <Search className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-      )}
-
-      {/* 2. ATM Card Container: Complete unclipped card with 100% visible curved corners */}
-      {activeNavTab !== 'settings' && (
-        <div className="bg-[#701484] px-4 pt-1 pb-4 relative z-10">
-        {/* The Black Bank ATM Card with 100% visible rounded-3xl corners */}
-        <div className="rounded-[24px] bg-[#111113] p-4.5 sm:p-5 shadow-[0_14px_35px_rgba(0,0,0,0.4)] border border-neutral-800/90 relative overflow-hidden text-white">
-          {/* Subtle Dotted Matrix World Map (faint gold/white dots, NO blue blobs, NO gray shapes) */}
-          <div className="absolute inset-0 pointer-events-none opacity-20 overflow-hidden flex items-center justify-center">
-            <svg viewBox="0 0 650 320" className="w-full h-full fill-[#dfb743]">
-              <g>
-                <circle cx="80" cy="70" r="2.5" /><circle cx="95" cy="70" r="2.5" /><circle cx="110" cy="70" r="2.5" />
-                <circle cx="70" cy="85" r="2.5" /><circle cx="85" cy="85" r="2.5" /><circle cx="100" cy="85" r="2.5" /><circle cx="115" cy="85" r="2.5" /><circle cx="130" cy="85" r="2.5" />
-                <circle cx="65" cy="100" r="2.5" /><circle cx="80" cy="100" r="2.5" /><circle cx="95" cy="100" r="2.5" /><circle cx="110" cy="100" r="2.5" /><circle cx="125" cy="100" r="2.5" /><circle cx="140" cy="100" r="2.5" />
-                <circle cx="75" cy="115" r="2.5" /><circle cx="90" cy="115" r="2.5" /><circle cx="105" cy="115" r="2.5" /><circle cx="120" cy="115" r="2.5" /><circle cx="135" cy="115" r="2.5" />
-                <circle cx="85" cy="130" r="2.5" /><circle cx="100" cy="130" r="2.5" /><circle cx="115" cy="130" r="2.5" /><circle cx="130" cy="130" r="2.5" />
-                <circle cx="100" cy="145" r="2.5" /><circle cx="115" cy="145" r="2.5" /><circle cx="115" cy="160" r="2.5" />
-              </g>
-              <g>
-                <circle cx="140" cy="190" r="2.5" /><circle cx="155" cy="190" r="2.5" /><circle cx="170" cy="190" r="2.5" />
-                <circle cx="145" cy="205" r="2.5" /><circle cx="160" cy="205" r="2.5" /><circle cx="175" cy="205" r="2.5" /><circle cx="190" cy="205" r="2.5" />
-                <circle cx="150" cy="220" r="2.5" /><circle cx="165" cy="220" r="2.5" /><circle cx="180" cy="220" r="2.5" />
-                <circle cx="155" cy="235" r="2.5" /><circle cx="170" cy="235" r="2.5" />
-                <circle cx="160" cy="250" r="2.5" /><circle cx="165" cy="265" r="2.5" />
-              </g>
-              <g>
-                <circle cx="280" cy="70" r="2.5" /><circle cx="295" cy="70" r="2.5" /><circle cx="310" cy="70" r="2.5" />
-                <circle cx="275" cy="85" r="2.5" /><circle cx="290" cy="85" r="2.5" /><circle cx="305" cy="85" r="2.5" /><circle cx="320" cy="85" r="2.5" />
-                <circle cx="270" cy="100" r="2.5" /><circle cx="285" cy="100" r="2.5" /><circle cx="300" cy="100" r="2.5" /><circle cx="315" cy="100" r="2.5" />
-                <circle cx="275" cy="120" r="2.5" /><circle cx="290" cy="120" r="2.5" /><circle cx="305" cy="120" r="2.5" /><circle cx="320" cy="120" r="2.5" /><circle cx="335" cy="120" r="2.5" />
-                <circle cx="270" cy="135" r="2.5" /><circle cx="285" cy="135" r="2.5" /><circle cx="300" cy="135" r="2.5" /><circle cx="315" cy="135" r="2.5" /><circle cx="330" cy="135" r="2.5" /><circle cx="345" cy="135" r="2.5" />
-                <circle cx="280" cy="150" r="2.5" /><circle cx="295" cy="150" r="2.5" /><circle cx="310" cy="150" r="2.5" /><circle cx="325" cy="150" r="2.5" /><circle cx="340" cy="150" r="2.5" />
-                <circle cx="290" cy="165" r="2.5" /><circle cx="305" cy="165" r="2.5" /><circle cx="320" cy="165" r="2.5" /><circle cx="335" cy="165" r="2.5" />
-                <circle cx="300" cy="180" r="2.5" /><circle cx="315" cy="180" r="2.5" /><circle cx="330" cy="180" r="2.5" />
-                <circle cx="310" cy="210" r="2.5" /><circle cx="315" cy="225" r="2.5" />
-              </g>
-              <g>
-                <circle cx="360" cy="70" r="2.5" /><circle cx="375" cy="70" r="2.5" /><circle cx="390" cy="70" r="2.5" /><circle cx="405" cy="70" r="2.5" /><circle cx="420" cy="70" r="2.5" />
-                <circle cx="355" cy="85" r="2.5" /><circle cx="370" cy="85" r="2.5" /><circle cx="385" cy="85" r="2.5" /><circle cx="400" cy="85" r="2.5" /><circle cx="415" cy="85" r="2.5" />
-                <circle cx="370" cy="100" r="2.5" /><circle cx="385" cy="100" r="2.5" /><circle cx="400" cy="100" r="2.5" /><circle cx="415" cy="100" r="2.5" /><circle cx="430" cy="100" r="2.5" />
-                <circle cx="385" cy="115" r="2.5" /><circle cx="400" cy="115" r="2.5" /><circle cx="415" cy="115" r="2.5" /><circle cx="430" cy="115" r="2.5" />
-                <circle cx="395" cy="130" r="2.5" /><circle cx="410" cy="130" r="2.5" /><circle cx="425" cy="130" r="2.5" />
-                <circle cx="480" cy="200" r="2.5" /><circle cx="495" cy="200" r="2.5" /><circle cx="510" cy="200" r="2.5" />
-                <circle cx="470" cy="215" r="2.5" /><circle cx="485" cy="215" r="2.5" /><circle cx="500" cy="215" r="2.5" />
-              </g>
-            </svg>
-          </div>
-
-          <div className="relative z-10 flex flex-col justify-between space-y-3.5">
-            {/* Card Header with Official White Logo */}
-            <div className="flex items-center gap-3.5">
-              <CbeLogo
-                customUrl={logoUrl || '/cbe_white_logo.png'}
-                isDarkBg={true}
-                size="md"
-                className="w-12 h-12 shrink-0 pointer-events-none"
-              />
-              <div className="flex flex-col">
-                <h3 className="text-sm sm:text-[15px] font-bold text-[#dfb743] font-serif tracking-tight leading-none mb-1">
-                  የኢትዮጵያ ንግድ ባንክ
-                </h3>
-                <h4 className="text-[10px] sm:text-[11px] font-bold text-[#dfb743]/90 tracking-wider uppercase font-sans leading-none">
-                  COMMERCIAL BANK OF ETHIOPIA
-                </h4>
-              </div>
+              <button
+                onClick={onOpenSearch}
+                className="w-9 h-9 rounded-full bg-white/15 border border-white/10 text-white flex items-center justify-center hover:bg-white/25 transition-colors cursor-pointer"
+                title={currentLang === 'am' ? 'ፈልግ (Search)' : 'Search'}
+              >
+                <Search className="w-4 h-4" />
+              </button>
             </div>
+          </div>
 
-            {/* Centered Balance, Account, and Date matching image.png */}
-            <div className="flex flex-col items-center text-center space-y-1.5 py-1">
-              <span className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">
-                Balance
-              </span>
-              
-              <div className="flex items-center justify-center gap-2">
-                <span className="text-[25px] sm:text-[28px] font-extrabold text-white tracking-wide leading-none">
-                  {hideBalance ? '******' : `${formatCurrency(account.balance, '').trim()} .Birr`}
-                </span>
-                <button
-                  onClick={() => setHideBalance(!hideBalance)}
-                  className="text-neutral-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
-                  title={hideBalance ? 'Show Balance & Account' : 'Hide Balance & Account'}
-                >
-                  {hideBalance ? (
-                    <EyeOff className="w-4 h-4 text-neutral-400" />
-                  ) : (
-                    <Eye className="w-4 h-4 text-[#dfb743]" />
-                  )}
-                </button>
+          {/* 2. ATM Card overlapping curved #f4f5f7 background sheet */}
+          <div className="relative px-4 pb-3">
+            {/* Curved off-white backdrop behind bottom ~45% of ATM card */}
+            <div className="absolute inset-x-0 bottom-0 top-[56%] bg-[#f4f5f7] rounded-t-[26px] pointer-events-none" />
+
+            {/* Charcoal Black Bank ATM Card */}
+            <div className="relative z-10 rounded-[22px] bg-gradient-to-br from-[#242427] via-[#1b1b1e] to-[#131315] px-5 pt-4 pb-3.5 shadow-[0_14px_30px_rgba(0,0,0,0.28)] border border-white/10 overflow-hidden text-white">
+              {/* Subtle Dotted World Map Backdrop */}
+              <div className="absolute inset-0 pointer-events-none opacity-20 overflow-hidden flex items-center justify-center">
+                <svg viewBox="0 0 650 320" className="w-full h-full fill-[#d8b454]">
+                  <g>
+                    <circle cx="80" cy="70" r="2.5" /><circle cx="95" cy="70" r="2.5" /><circle cx="110" cy="70" r="2.5" />
+                    <circle cx="70" cy="85" r="2.5" /><circle cx="85" cy="85" r="2.5" /><circle cx="100" cy="85" r="2.5" /><circle cx="115" cy="85" r="2.5" /><circle cx="130" cy="85" r="2.5" />
+                    <circle cx="65" cy="100" r="2.5" /><circle cx="80" cy="100" r="2.5" /><circle cx="95" cy="100" r="2.5" /><circle cx="110" cy="100" r="2.5" /><circle cx="125" cy="100" r="2.5" /><circle cx="140" cy="100" r="2.5" />
+                    <circle cx="75" cy="115" r="2.5" /><circle cx="90" cy="115" r="2.5" /><circle cx="105" cy="115" r="2.5" /><circle cx="120" cy="115" r="2.5" /><circle cx="135" cy="115" r="2.5" />
+                    <circle cx="85" cy="130" r="2.5" /><circle cx="100" cy="130" r="2.5" /><circle cx="115" cy="130" r="2.5" /><circle cx="130" cy="130" r="2.5" />
+                    <circle cx="100" cy="145" r="2.5" /><circle cx="115" cy="145" r="2.5" /><circle cx="115" cy="160" r="2.5" />
+                  </g>
+                  <g>
+                    <circle cx="140" cy="190" r="2.5" /><circle cx="155" cy="190" r="2.5" /><circle cx="170" cy="190" r="2.5" />
+                    <circle cx="145" cy="205" r="2.5" /><circle cx="160" cy="205" r="2.5" /><circle cx="175" cy="205" r="2.5" /><circle cx="190" cy="205" r="2.5" />
+                    <circle cx="150" cy="220" r="2.5" /><circle cx="165" cy="220" r="2.5" /><circle cx="180" cy="220" r="2.5" />
+                    <circle cx="155" cy="235" r="2.5" /><circle cx="170" cy="235" r="2.5" />
+                    <circle cx="160" cy="250" r="2.5" /><circle cx="165" cy="265" r="2.5" />
+                  </g>
+                  <g>
+                    <circle cx="280" cy="70" r="2.5" /><circle cx="295" cy="70" r="2.5" /><circle cx="310" cy="70" r="2.5" />
+                    <circle cx="275" cy="85" r="2.5" /><circle cx="290" cy="85" r="2.5" /><circle cx="305" cy="85" r="2.5" /><circle cx="320" cy="85" r="2.5" />
+                    <circle cx="270" cy="100" r="2.5" /><circle cx="285" cy="100" r="2.5" /><circle cx="300" cy="100" r="2.5" /><circle cx="315" cy="100" r="2.5" />
+                    <circle cx="275" cy="120" r="2.5" /><circle cx="290" cy="120" r="2.5" /><circle cx="305" cy="120" r="2.5" /><circle cx="320" cy="120" r="2.5" /><circle cx="335" cy="120" r="2.5" />
+                    <circle cx="270" cy="135" r="2.5" /><circle cx="285" cy="135" r="2.5" /><circle cx="300" cy="135" r="2.5" /><circle cx="315" cy="135" r="2.5" /><circle cx="330" cy="135" r="2.5" /><circle cx="345" cy="135" r="2.5" />
+                    <circle cx="280" cy="150" r="2.5" /><circle cx="295" cy="150" r="2.5" /><circle cx="310" cy="150" r="2.5" /><circle cx="325" cy="150" r="2.5" /><circle cx="340" cy="150" r="2.5" />
+                    <circle cx="290" cy="165" r="2.5" /><circle cx="305" cy="165" r="2.5" /><circle cx="320" cy="165" r="2.5" /><circle cx="335" cy="165" r="2.5" />
+                    <circle cx="300" cy="180" r="2.5" /><circle cx="315" cy="180" r="2.5" /><circle cx="330" cy="180" r="2.5" />
+                    <circle cx="310" cy="210" r="2.5" /><circle cx="315" cy="225" r="2.5" />
+                  </g>
+                  <g>
+                    <circle cx="360" cy="70" r="2.5" /><circle cx="375" cy="70" r="2.5" /><circle cx="390" cy="70" r="2.5" /><circle cx="405" cy="70" r="2.5" /><circle cx="420" cy="70" r="2.5" />
+                    <circle cx="355" cy="85" r="2.5" /><circle cx="370" cy="85" r="2.5" /><circle cx="385" cy="85" r="2.5" /><circle cx="400" cy="85" r="2.5" /><circle cx="415" cy="85" r="2.5" />
+                    <circle cx="370" cy="100" r="2.5" /><circle cx="385" cy="100" r="2.5" /><circle cx="400" cy="100" r="2.5" /><circle cx="415" cy="100" r="2.5" /><circle cx="430" cy="100" r="2.5" />
+                    <circle cx="385" cy="115" r="2.5" /><circle cx="400" cy="115" r="2.5" /><circle cx="415" cy="115" r="2.5" /><circle cx="430" cy="115" r="2.5" />
+                    <circle cx="395" cy="130" r="2.5" /><circle cx="410" cy="130" r="2.5" /><circle cx="425" cy="130" r="2.5" />
+                    <circle cx="480" cy="200" r="2.5" /><circle cx="495" cy="200" r="2.5" /><circle cx="510" cy="200" r="2.5" />
+                    <circle cx="470" cy="215" r="2.5" /><circle cx="485" cy="215" r="2.5" /><circle cx="500" cy="215" r="2.5" />
+                  </g>
+                </svg>
               </div>
 
-              {/* Account Number matching gold/yellow layout */}
-              <div className="flex items-center gap-1.5 text-xs text-[#dfb743] font-bold tracking-wide pt-0.5">
-                <span>
-                  {hideBalance 
-                    ? `Saving - ${account.accountNumber.slice(0, 4)}****${account.accountNumber.slice(-4)}` 
-                    : `Saving - ${account.accountNumber}`}
-                </span>
-                <button
-                  onClick={handleCopyAccount}
-                  className="p-1 hover:text-white transition-colors cursor-pointer text-neutral-400"
-                  title="Copy Account Number"
-                >
-                  {copied ? (
-                    <Check className="w-3 h-3 text-emerald-400" />
-                  ) : (
-                    <Copy className="w-3 h-3" />
-                  )}
-                </button>
-              </div>
+              <div className="relative z-10 flex flex-col justify-between space-y-2.5">
+                {/* Card Header with Gold 3D CBE Emblem + Tagline */}
+                <div className="flex items-center gap-3">
+                  <CbeLogo
+                    customUrl={logoUrl && logoUrl !== '/cbe_white_logo.png' ? logoUrl : '/cbe_logo.png'}
+                    isDarkBg={true}
+                    size="md"
+                    className="w-11 h-11 shrink-0 pointer-events-none"
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <h3 className="text-[14px] font-bold text-[#e2b64b] tracking-tight leading-snug truncate">
+                      {currentLang === 'am' ? 'የኢትዮጵያ ንግድ ባንክ' : 'Commercial Bank of Ethiopia'}
+                    </h3>
+                    <p className="text-[11px] font-mono text-[#c69f42] tracking-tight leading-snug truncate">
+                      {currentLang === 'am' ? 'ሁሌም የሚተማመኑበት ባንክ!' : 'The bank you can always rely on!'}
+                    </p>
+                  </div>
+                </div>
 
-              {/* Centered Date matching image.png */}
-              <div className="text-[10px] text-neutral-400 font-mono tracking-tight pt-1">
-                {currentDateStr || '01 Jul 2026 · 10:14 AM'}
+                {/* Centered Balance + Right-Aligned Eye Toggle */}
+                <div className="relative flex items-center justify-center py-2">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-[23px] sm:text-[25px] font-extrabold text-white tracking-widest font-mono leading-none">
+                      {hideBalance ? '******' : formatCurrency(account.balance, '').trim()}
+                    </span>
+                    <span className="text-[14px] font-bold text-white/95 font-sans">
+                      {currentLang === 'am' ? 'ብር' : 'ETB'}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setHideBalance(!hideBalance)}
+                    className="absolute right-0 text-neutral-400 hover:text-[#e2b64b] p-1.5 rounded-lg transition-colors cursor-pointer"
+                    title={hideBalance ? 'Show Balance & Account' : 'Hide Balance & Account'}
+                  >
+                    {hideBalance ? (
+                      <EyeOff className="w-4.5 h-4.5 text-neutral-400" />
+                    ) : (
+                      <Eye className="w-4.5 h-4.5 text-[#e2b64b]" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Account Number Row */}
+                <div className="flex items-center justify-center gap-1.5 text-[12.5px] text-[#e2ca78] font-mono tracking-wider">
+                  <span>
+                    {hideBalance ? maskedAccount : unmaskedAccount}
+                  </span>
+                  <button
+                    onClick={handleCopyAccount}
+                    className="p-1 hover:text-white transition-colors cursor-pointer text-neutral-400"
+                    title="Copy Account Number"
+                  >
+                    {copied ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Centered Date & Time */}
+                <div className="text-center text-[10.5px] text-neutral-400 tracking-tight pt-0.5">
+                  {currentDateStr || '05 Dec 2026 · 10:14 AM'}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       )}
 
       {/* 3. Conditional Tab Views based on activeNavTab */}
       {activeNavTab === 'home' && (
-        <div className="bg-white rounded-t-[32px] px-4 pt-4 pb-10 space-y-4 relative z-20 shadow-xs flex-1">
+        <div className="bg-[#f4f5f7] px-4 pt-1 pb-16 space-y-4 relative z-20 flex-1">
           {/* 3-Dots Carousel Indicator directly below the card */}
           <div className="flex items-center justify-center gap-1.5 mb-2">
-            <div className="w-7 h-1.5 rounded-full bg-[#dfa732]" />
-            <div className="w-1.5 h-1.5 rounded-full bg-[#dfa732]/70" />
-            <div className="w-1.5 h-1.5 rounded-full bg-[#dfa732]/70" />
+            <div className="w-6 h-1.5 rounded-full bg-[#ce9a2c]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-[#ce9a2c]/85" />
+            <div className="w-1.5 h-1.5 rounded-full bg-[#ce9a2c]/85" />
           </div>
 
           {/* 4 Circular Action Buttons */}
@@ -539,16 +531,16 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
               onClick={onOpenCashOut}
               className="flex flex-col items-center gap-1.5 group cursor-pointer"
             >
-              <div className="w-13 h-13 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100 flex items-center justify-center text-[#701484] group-hover:scale-105 transition-transform">
-                <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#701484]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <div className="w-13 h-13 rounded-full bg-white shadow-[0_3px_12px_rgba(15,23,42,0.06)] border border-white flex items-center justify-center text-[#6f1282] group-hover:scale-105 transition-transform">
+                <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#6f1282]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M 12 20.5 A 8.5 8.5 0 1 1 20.5 12" />
                   <path d="M 8.5 3.5 L 12 3.5 L 12 7" />
                   <path d="M 16 3.5 L 21 3.5 L 21 8.5" />
                   <path d="M 14.5 10 L 21 3.5" />
-                  <text x="12" y="14.5" textAnchor="middle" dominantBaseline="middle" fill="#701484" fontSize="8" fontWeight="bold" fontFamily="monospace" stroke="none">$</text>
+                  <text x="12" y="14.5" textAnchor="middle" dominantBaseline="middle" fill="#6f1282" fontSize="8" fontWeight="bold" fontFamily="monospace" stroke="none">$</text>
                 </svg>
               </div>
-              <span className="text-[11px] font-bold text-[#701484] leading-tight">
+              <span className="text-[11px] font-bold text-[#631173] leading-tight">
                 {currentLang === 'am' ? 'ጥሬ ገንዘብ' : 'Cash Out'}
               </span>
             </button>
@@ -558,18 +550,18 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
               onClick={onOpenMiniStatement}
               className="flex flex-col items-center gap-1.5 group cursor-pointer"
             >
-              <div className="w-13 h-13 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100 flex items-center justify-center text-[#701484] group-hover:scale-105 transition-transform">
+              <div className="w-13 h-13 rounded-full bg-white shadow-[0_3px_12px_rgba(15,23,42,0.06)] border border-white flex items-center justify-center text-[#6f1282] group-hover:scale-105 transition-transform">
                 <svg viewBox="0 0 24 24" className="w-6.5 h-6.5">
                   <path
                     d="M 5 2 L 7.5 4 L 10 2 L 12.5 4 L 15 2 L 17.5 4 L 20 2 L 20 22 L 17.5 20 L 15 22 L 12.5 20 L 10 22 L 7.5 20 L 5 22 Z"
-                    fill="#701484"
+                    fill="#6f1282"
                   />
                   <line x1="8" y1="8" x2="16" y2="8" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
                   <line x1="8" y1="12" x2="16" y2="12" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
                   <line x1="8" y1="16" x2="14" y2="16" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
               </div>
-              <span className="text-[11px] font-bold text-[#701484] leading-tight">
+              <span className="text-[11px] font-bold text-[#631173] leading-tight">
                 {currentLang === 'am' ? 'የሒሳብ መግለጫ' : 'Mini Satement'}
               </span>
             </button>
@@ -579,14 +571,14 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
               onClick={onOpenCards}
               className="flex flex-col items-center gap-1.5 group cursor-pointer"
             >
-              <div className="w-13 h-13 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100 flex items-center justify-center text-[#701484] group-hover:scale-105 transition-transform">
-                <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#701484]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <div className="w-13 h-13 rounded-full bg-white shadow-[0_3px_12px_rgba(15,23,42,0.06)] border border-white flex items-center justify-center text-[#6f1282] group-hover:scale-105 transition-transform">
+                <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#6f1282]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                   <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
                   <line x1="2.5" y1="9.5" x2="21.5" y2="9.5" strokeWidth="2.5" />
                   <line x1="6" y1="14.5" x2="10" y2="14.5" strokeWidth="2.2" />
                 </svg>
               </div>
-              <span className="text-[11px] font-bold text-[#701484] leading-tight">
+              <span className="text-[11px] font-bold text-[#631173] leading-tight">
                 {currentLang === 'am' ? 'ካርዶች' : 'Cards'}
               </span>
             </button>
@@ -597,8 +589,8 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
                 onClick={onOpenBillShare}
                 className="flex flex-col items-center gap-1.5 group cursor-pointer w-full"
               >
-                <div className="w-13 h-13 rounded-full bg-white shadow-[0_2px_10px_rgba(0,0,0,0.06)] border border-slate-100 flex items-center justify-center text-[#701484] group-hover:scale-105 transition-transform">
-                  <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#701484]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                <div className="w-13 h-13 rounded-full bg-white shadow-[0_3px_12px_rgba(15,23,42,0.06)] border border-white flex items-center justify-center text-[#6f1282] group-hover:scale-105 transition-transform">
+                  <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 text-[#6f1282]" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="12" y1="20" x2="12" y2="13" />
                     <path d="M 12 13 Q 9 11 6.5 7.5" />
                     <path d="M 5.5 10.5 L 6.5 7 L 10 7.5" />
@@ -606,88 +598,34 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
                     <path d="M 14 7.5 L 17.5 7 L 18.5 10.5" />
                   </svg>
                 </div>
-                <span className="text-[11px] font-bold text-[#701484] leading-tight">
+                <span className="text-[11px] font-bold text-[#631173] leading-tight">
                   {currentLang === 'am' ? 'ክፍያ ማጋራት' : 'Bill Share'}
                 </span>
               </button>
               <button
                 onClick={onOpenBillShare}
-                className="absolute -right-1 top-3.5 w-5 h-5 rounded-full bg-white shadow-md border border-slate-100 flex items-center justify-center text-slate-500 hover:text-[#701484] cursor-pointer"
+                className="absolute -right-1 top-3.5 w-5.5 h-5.5 rounded-full bg-white shadow-md border border-slate-100 flex items-center justify-center text-slate-500 hover:text-[#6f1282] cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* CBE Text (SMS Alert Preview Card matching Android CBE SMS screen) */}
-          <button
-            type="button"
-            onClick={() => {
-              setHasUnreadSms(false);
-              setShowCbeSmsModal(true);
-              onDismissIncomingSms?.();
-            }}
-            className="w-full bg-[#1b180e] hover:bg-[#232016] text-[#f3eee0] rounded-2xl p-3.5 border border-[#c5ad69]/25 shadow-sm flex items-start gap-3 text-left transition-all active:scale-[0.99] cursor-pointer group"
-          >
-            <div className="relative shrink-0 mt-0.5">
-              <div className="w-10 h-10 rounded-full bg-[#b465f0] flex items-center justify-center text-[#1b180e]">
-                <User className="w-5 h-5 fill-[#1b180e]/85 stroke-[#1b180e]" />
-              </div>
-              {hasUnreadSms && (
-                <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#1b180e]" />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[12.5px] font-bold text-[#f5efe0]">
-                    CBE
-                  </span>
-                  <span className="text-[10px] font-semibold text-[#c5ad69]">
-                    · {currentLang === 'am' ? 'የባንክ መልዕክት' : 'CBE Text'}
-                  </span>
-                  {hasUnreadSms && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
-                      Unread
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-1 text-[10px] text-[#afa995] shrink-0">
-                  <span>{homeSmsPreview?.timeLabel || '11:51 AM'}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-[#c5ad69] group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-              <p className="text-[11.5px] leading-snug text-[#ded7c3] line-clamp-2 mt-1">
-                {homeSmsPreview
-                  ? homeSmsPreview.bodyText
-                  : `Dear ${formatEnglishNameOnly(userName)} Your current balance is ETB${formatEtbNumber(account.balance)}. Thanks for Banking with CBE.`}
-              </p>
-              <div className="flex items-center justify-between mt-1.5">
-                <span className="text-[10px] font-medium text-[#5fc0d8]">
-                  • 1: Ethio telecom
-                </span>
-                <span className="text-[10px] font-medium text-[#e6d598] underline">
-                  {currentLang === 'am' ? 'መልዕክቱን ክፈት' : 'Open SMS'}
-                </span>
-              </div>
-            </div>
-          </button>
-
           {/* 1. Primary 6 Main Service Cards */}
           <div className="grid grid-cols-2 gap-3 pt-1">
             {/* Card 1: CBE Transfer */}
             <button
               onClick={onOpenTransfer}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#701484]/40 flex items-center gap-3 text-left transition-all hover:shadow-md cursor-pointer h-20 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-[#6f1282]/30 flex items-center gap-3 text-left transition-all hover:shadow-md cursor-pointer h-20 group"
             >
               <div className="w-10 h-10 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <ArrowUpRight className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#701484]">
+                <div className="text-[13px] font-bold text-[#631173]">
                   {currentLang === 'am' ? 'የንግድ ባንክ ዝውውር' : 'CBE Transfer'}
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[10.5px] text-slate-400">
                   {currentLang === 'am' ? 'ብር ላክ' : 'Send Money'}
                 </div>
               </div>
@@ -696,16 +634,16 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
             {/* Card 2: Receive */}
             <button
               onClick={onOpenReceiveModal}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-emerald-400/40 flex items-center gap-3 text-left transition-all hover:shadow-md cursor-pointer h-20 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-emerald-400/40 flex items-center gap-3 text-left transition-all hover:shadow-md cursor-pointer h-20 group"
             >
               <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                 <ArrowDownLeft className="w-5 h-5 stroke-[2.5]" />
               </div>
               <div>
-                <div className="text-xs font-bold text-[#701484]">
+                <div className="text-[13px] font-bold text-[#631173]">
                   {currentLang === 'am' ? 'ገንዘብ መቀበያ' : 'Receive'}
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[10.5px] text-slate-400">
                   {currentLang === 'am' ? 'ክፍያ ተቀበል' : 'Get Paid'}
                 </div>
               </div>
@@ -714,10 +652,10 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
             {/* Card 3: Airtime */}
             <button
               onClick={onOpenAirtime}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#701484]/40 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-22 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-[#6f1282]/30 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-23 group"
             >
-              <Phone className="w-6 h-6 stroke-[2.2] text-[#701484] group-hover:scale-110 transition-transform" />
-              <div className="text-xs font-bold text-[#701484]">
+              <Phone className="w-6.5 h-6.5 stroke-[2] fill-[#6f1282] text-[#6f1282] group-hover:scale-110 transition-transform" />
+              <div className="text-[13px] font-bold text-[#631173]">
                 {currentLang === 'am' ? 'ሞባይል ካርድ' : 'Airtime'}
               </div>
             </button>
@@ -725,10 +663,10 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
             {/* Card 4: Other Transfers */}
             <button
               onClick={onOpenOtherTransfers}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#701484]/40 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-22 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-[#6f1282]/30 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-23 group"
             >
-              <RefreshCw className="w-6 h-6 stroke-[2.2] text-[#701484] group-hover:rotate-45 transition-transform" />
-              <div className="text-xs font-bold text-[#701484]">
+              <RefreshCw className="w-6.5 h-6.5 stroke-[2.4] text-[#6f1282] group-hover:rotate-45 transition-transform" />
+              <div className="text-[13px] font-bold text-[#631173]">
                 {currentLang === 'am' ? 'ሌሎች ዝውውሮች' : 'Other Transfers'}
               </div>
             </button>
@@ -736,10 +674,10 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
             {/* Card 5: CBEBirr */}
             <button
               onClick={onOpenCbeBirr}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#701484]/40 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-22 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-[#6f1282]/30 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-23 group"
             >
-              <img src="/cbe_birr.svg" className="w-8 h-8 object-contain group-hover:scale-110 transition-transform" alt="CBE Birr" />
-              <div className="text-xs font-bold text-[#701484]">
+              <Wallet className="w-6.5 h-6.5 text-[#6f1282] fill-[#6f1282] group-hover:scale-110 transition-transform" />
+              <div className="text-[13px] font-bold text-[#631173]">
                 {currentLang === 'am' ? 'ንግድ ባንክ ብር' : 'CBEBirr'}
               </div>
             </button>
@@ -747,10 +685,18 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
             {/* Card 6: Bills & Utilities */}
             <button
               onClick={onOpenBills}
-              className="p-3.5 bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#701484]/40 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-22 group"
+              className="p-3.5 bg-white rounded-[20px] shadow-[0_3px_14px_rgba(15,23,42,0.05)] border border-white hover:border-[#6f1282]/30 flex flex-col items-center justify-center gap-1.5 text-center transition-all hover:shadow-md cursor-pointer h-23 group"
             >
-              <Receipt className="w-6 h-6 stroke-[2.2] text-[#701484] group-hover:scale-110 transition-transform" />
-              <div className="text-xs font-bold text-[#701484]">
+              <svg viewBox="0 0 24 24" className="w-6.5 h-6.5 group-hover:scale-110 transition-transform">
+                <path
+                  d="M 5 2 L 7.5 4 L 10 2 L 12.5 4 L 15 2 L 17.5 4 L 20 2 L 20 22 L 17.5 20 L 15 22 L 12.5 20 L 10 22 L 7.5 20 L 5 22 Z"
+                  fill="#6f1282"
+                />
+                <line x1="8" y1="8" x2="16" y2="8" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
+                <line x1="8" y1="12" x2="16" y2="12" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
+                <line x1="8" y1="16" x2="14" y2="16" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+              <div className="text-[13px] font-bold text-[#631173]">
                 {currentLang === 'am' ? 'ክፍያዎች' : 'Bills & Utilities'}
               </div>
             </button>
@@ -858,14 +804,16 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
       )}
 
       {activeNavTab === 'transactions' && (
-        <div className="flex-1 flex flex-col bg-[#701484] relative">
-          {/* Faint gold dot in middle directly below the card */}
-          <div className="flex items-center justify-center py-2 relative z-10 bg-[#701484]">
-            <div className="w-2 h-2 rounded-full bg-[#dfb743]" />
+        <div className="flex-1 flex flex-col bg-[#f4f5f7] relative">
+          {/* Carousel Indicator matching Home */}
+          <div className="flex items-center justify-center gap-1.5 py-2 relative z-10 bg-[#f4f5f7]">
+            <div className="w-1.5 h-1.5 rounded-full bg-[#ce9a2c]/70" />
+            <div className="w-6 h-1.5 rounded-full bg-[#ce9a2c]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-[#ce9a2c]/70" />
           </div>
 
-          {/* White container body with rounded-t-3xl */}
-          <div className="bg-white rounded-t-[32px] px-5 pt-5 pb-6 relative z-20 flex-1 flex flex-col shadow-xs animate-in slide-in-from-bottom-4 duration-300">
+          {/* Container body */}
+          <div className="bg-white rounded-t-[28px] px-5 pt-5 pb-6 relative z-20 flex-1 flex flex-col shadow-xs animate-in slide-in-from-bottom-4 duration-300">
             {/* Filter Tabs & Search Icon matching image exactly */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-4 relative">
               <div className="flex items-center gap-6 text-sm font-bold">
@@ -1487,56 +1435,78 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
       </div>
 
       {/* Bottom Dock Navigation Bar anchored inside Phone Shell */}
-      <div className="shrink-0 relative bg-white border-t border-slate-100 px-6 py-2 flex items-center justify-between z-30 shadow-[0_-4px_25px_rgba(0,0,0,0.07)]">
-        {/* Floating Center Scan QR Button (Official CBE Purple #701484) - Only visible on Home Tab */}
+      <div className="shrink-0 relative bg-white border-t border-slate-100 px-6 py-2.5 flex items-center justify-between z-30 shadow-[0_-4px_20px_rgba(15,23,42,0.05)]">
+        {/* Floating Center Scan QR Pill - Only visible on Home Tab */}
         {activeNavTab === 'home' && (
           <div className="absolute -top-6 left-1/2 -translate-x-1/2 z-40">
             <button
               onClick={onOpenReceiveQr}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#701484] hover:bg-[#590e6a] active:scale-95 text-white text-xs font-bold shadow-xl shadow-[#701484]/40 border-2 border-white cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-2 px-4.5 py-2.5 rounded-full bg-[#7a128c] hover:bg-[#650e74] active:scale-95 text-white text-xs font-bold shadow-[0_8px_20px_rgba(122,18,140,0.38)] cursor-pointer whitespace-nowrap"
             >
               <QrCode className="w-4 h-4 stroke-[2.2]" />
               <span className="tracking-wide font-bold">{currentLang === 'am' ? 'QR ይቃኙ' : 'Scan QR'}</span>
             </button>
           </div>
         )}
+
         {/* Left Tab: Home */}
         <button
           onClick={() => setActiveNavTab('home')}
-          className="flex flex-col items-center justify-center cursor-pointer w-20 group"
+          className="flex items-center justify-center cursor-pointer min-w-[76px] group"
+          title={currentLang === 'am' ? 'ዋና ገጽ' : 'Home'}
         >
-          <div className={`flex items-center justify-center px-4 py-1.5 rounded-full transition-all ${activeNavTab === 'home' ? 'bg-[#f6ebd9] text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            <Home className="w-4.5 h-4.5 stroke-[2.2]" />
-          </div>
-          <span className={`text-[10px] font-bold mt-1 transition-colors ${activeNavTab === 'home' ? 'text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            {currentLang === 'am' ? 'ዋና ገጽ' : 'Home'}
-          </span>
+          {activeNavTab === 'home' ? (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#f3e6cf] text-[#6d1280] transition-all">
+              <Home className="w-4.5 h-4.5 stroke-[2.2]" />
+              <span className="text-[12.5px] font-bold">
+                {currentLang === 'am' ? 'ዋና ገጽ' : 'Home'}
+              </span>
+            </div>
+          ) : (
+            <div className="p-2 text-[#631173] group-hover:opacity-75 transition-opacity">
+              <Home className="w-5 h-5 stroke-[2.1]" />
+            </div>
+          )}
         </button>
 
-        {/* Center Tab: Transactions (Landmark bank icon) */}
+        {/* Center Tab: Transactions */}
         <button
           onClick={() => setActiveNavTab('transactions')}
-          className="flex flex-col items-center justify-center cursor-pointer w-24 group"
+          className="flex items-center justify-center cursor-pointer min-w-[76px] group"
+          title={currentLang === 'am' ? 'ዝውውሮች' : 'Transactions'}
         >
-          <div className={`flex items-center justify-center px-4 py-1.5 rounded-full transition-all ${activeNavTab === 'transactions' ? 'bg-[#f6ebd9] text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            <Landmark className="w-4.5 h-4.5 stroke-[2.2]" />
-          </div>
-          <span className={`text-[10px] font-bold mt-1 transition-colors ${activeNavTab === 'transactions' ? 'text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            {currentLang === 'am' ? 'ዝውውሮች' : 'Transactions'}
-          </span>
+          {activeNavTab === 'transactions' ? (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#f3e6cf] text-[#6d1280] transition-all">
+              <Landmark className="w-4.5 h-4.5 stroke-[2.2]" />
+              <span className="text-[12.5px] font-bold">
+                {currentLang === 'am' ? 'ዝውውሮች' : 'Transactions'}
+              </span>
+            </div>
+          ) : (
+            <div className="p-2 text-[#631173] group-hover:opacity-75 transition-opacity">
+              <Landmark className="w-5 h-5 stroke-[2.1]" />
+            </div>
+          )}
         </button>
 
         {/* Right Tab: Settings */}
         <button
           onClick={() => setActiveNavTab('settings')}
-          className="flex flex-col items-center justify-center cursor-pointer w-20 group"
+          className="flex items-center justify-center cursor-pointer min-w-[76px] group"
+          title={currentLang === 'am' ? 'ቅንብሮች' : 'Settings'}
         >
-          <div className={`flex items-center justify-center px-4 py-1.5 rounded-full transition-all ${activeNavTab === 'settings' ? 'bg-[#f6ebd9] text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            <Settings className="w-4.5 h-4.5 stroke-[2.2]" />
-          </div>
-          <span className={`text-[10px] font-bold mt-1 transition-colors ${activeNavTab === 'settings' ? 'text-[#701484]' : 'text-slate-400 group-hover:text-slate-600'}`}>
-            {currentLang === 'am' ? 'ቅንብሮች' : 'Settings'}
-          </span>
+          {activeNavTab === 'settings' ? (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#f3e6cf] text-[#6d1280] transition-all">
+              <Settings className="w-4.5 h-4.5 stroke-[2.2]" />
+              <span className="text-[12.5px] font-bold">
+                {currentLang === 'am' ? 'ቅንብሮች' : 'Settings'}
+              </span>
+            </div>
+          ) : (
+            <div className="p-2 text-[#631173] group-hover:opacity-75 transition-opacity">
+              <Settings className="w-5 h-5 stroke-[2.1]" />
+            </div>
+          )}
         </button>
       </div>
 
