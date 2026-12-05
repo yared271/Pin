@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { X, Delete, Check, Loader2 } from 'lucide-react';
+import { X, Delete, Check } from 'lucide-react';
 import { Language } from '../types/banking';
+import { CbeLoadingOverlay } from './CbeLoadingOverlay';
 
 export interface PaymentConfirmDetails {
   fromName: string;
@@ -85,11 +86,8 @@ export const CbePaymentConfirmFlow: React.FC<CbePaymentConfirmFlowProps> = ({
       return;
     }
 
-    setVerifying(true);
-    setTimeout(() => {
-      setVerifying(false);
-      onPinVerified();
-    }, 550);
+    setVerifying(false);
+    onPinVerified();
   };
 
   return (
@@ -97,6 +95,7 @@ export const CbePaymentConfirmFlow: React.FC<CbePaymentConfirmFlowProps> = ({
       className="absolute inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-end justify-center animate-in fade-in duration-150 select-none"
       onClick={onCancel}
     >
+      <CbeLoadingOverlay visible={verifying} />
       {step === 'confirm' && (
         <div
           onClick={(e) => e.stopPropagation()}
@@ -179,7 +178,7 @@ export const CbePaymentConfirmFlow: React.FC<CbePaymentConfirmFlowProps> = ({
       {step === 'pin' && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-[420px] bg-white rounded-t-[28px] px-5 pt-3 pb-5 shadow-2xl animate-in slide-in-from-bottom duration-200 relative"
+          className="w-full sm:max-w-[390px] bg-white rounded-t-[28px] px-5 pt-3 pb-5 shadow-2xl animate-in slide-in-from-bottom duration-200 relative"
         >
           {/* Top Bar: Drag Handle + Red Close X Button */}
           <div className="relative flex items-center justify-center mb-2">
@@ -218,14 +217,9 @@ export const CbePaymentConfirmFlow: React.FC<CbePaymentConfirmFlowProps> = ({
             })}
           </div>
 
-          {/* Error or Verifying status */}
+          {/* PIN Error */}
           <div className="min-h-[20px] text-center mb-1">
-            {verifying ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#381a73]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                {currentLang === 'am' ? 'በማረጋገጥ ላይ...' : 'Confirming payment...'}
-              </span>
-            ) : pinError ? (
+            {pinError ? (
               <span className="text-xs font-semibold text-rose-500">
                 {pinError}
               </span>

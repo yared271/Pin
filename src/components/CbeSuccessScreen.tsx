@@ -203,25 +203,25 @@ export const CbeSuccessScreen: React.FC<CbeSuccessScreenProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-[#4a147b] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
       {/* Camera Shutter Flash Overlay */}
       {isFlashing && (
         <div className="fixed inset-0 z-50 bg-white/95 pointer-events-none animate-out fade-out duration-200" />
       )}
 
       {/* Top Purple Banner */}
-      <div className="bg-[#701484] text-white pt-4 pb-10 px-5 relative shrink-0">
+      <div className="bg-gradient-to-b from-[#4d1785] to-[#411273] text-white pt-4 pb-9 px-5 relative shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 flex items-center justify-center shrink-0">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+            <div className="w-7 h-7 flex items-center justify-center shrink-0">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
                 <path
                   d="M12 2L4 5.2V11.2C4 16.2 7.4 20.8 12 22C16.6 20.8 20 16.2 20 11.2V5.2L12 2Z"
                   fill="white"
                 />
                 <path
                   d="M8.5 11.8L11 14.3L15.5 9.8"
-                  stroke="#701484"
+                  stroke="#461a84"
                   strokeWidth="2.6"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -229,10 +229,10 @@ export const CbeSuccessScreen: React.FC<CbeSuccessScreenProps> = ({
               </svg>
             </div>
             <div>
-              <h1 className="text-[16px] font-bold text-white tracking-wide leading-tight font-sans">
+              <h1 className="text-[15.5px] font-bold text-white tracking-wide leading-tight font-sans">
                 Thank you
               </h1>
-              <p className="text-[12px] text-white/90 font-medium leading-tight">
+              <p className="text-[11.5px] text-white/90 font-normal leading-tight">
                 Success
               </p>
             </div>
@@ -241,29 +241,23 @@ export const CbeSuccessScreen: React.FC<CbeSuccessScreenProps> = ({
           <button
             onClick={handleScreenshot}
             disabled={isSavingShot}
-            className="w-10 h-10 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-all cursor-pointer shadow-sm active:scale-95"
+            className="w-9 h-9 rounded-xl hover:bg-white/15 text-white flex items-center justify-center transition-all cursor-pointer active:scale-95"
             title="Take Screenshot"
           >
-            <ScreenshotViewfinderIcon className="w-5 h-5 text-white stroke-[2.3]" />
+            <ScreenshotViewfinderIcon className="w-5 h-5 text-white stroke-[2.2]" />
           </button>
-        </div>
-
-        {/* Floating Circular Checkmark Badge */}
-        <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 z-20">
-          <div className="w-16 h-16 rounded-full bg-white p-1.5 shadow-md flex items-center justify-center">
-            <div className="w-full h-full rounded-full bg-[#701484] flex items-center justify-center text-white">
-              <Check className="w-8 h-8 stroke-[3.8]" />
-            </div>
-          </div>
         </div>
       </div>
 
-      {/* Main Content Area fitted for phone viewport */}
-      <div className="px-4 pt-10 pb-3 space-y-2.5 flex-1 min-h-0 flex flex-col justify-between overflow-y-auto">
-        <div className="space-y-2.5">
-          {/* Subtitle */}
-          <div className="text-center">
-            <h2 className="text-[12.5px] font-semibold text-slate-700 tracking-tight font-sans">
+      {/* Curved Cool-Gray Sheet Matching Photo 1 */}
+      <div className="bg-[#eceff4] rounded-t-[26px] -mt-5 px-4 pt-4 pb-4 flex-1 min-h-0 flex flex-col justify-between overflow-y-auto relative z-10 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <div className="space-y-3">
+          {/* Solid Purple Circular Checkmark Inside Sheet */}
+          <div className="flex flex-col items-center text-center pt-1">
+            <div className="w-16 h-16 rounded-full bg-[#4b1a85] flex items-center justify-center text-white shadow-sm">
+              <Check className="w-8 h-8 stroke-[3.5]" />
+            </div>
+            <h2 className="text-[13px] font-medium text-slate-700 tracking-tight font-sans mt-2.5">
               Transaction Completed Successfully!
             </h2>
           </div>
@@ -271,68 +265,67 @@ export const CbeSuccessScreen: React.FC<CbeSuccessScreenProps> = ({
           {/* Transaction Summary Card */}
           <div
             ref={receiptCardRef}
-            className="bg-[#f8f9fa] rounded-2xl p-4 shadow-xs border border-slate-200/80 space-y-2.5 text-left"
+            className="bg-[#e3e7ee]/85 rounded-2xl p-4 border border-slate-300/60 space-y-2.5 text-left"
           >
-            <div className="text-[11px] font-normal text-slate-400">
+            <div className="text-[11px] font-normal text-slate-500">
               Transaction Summary
             </div>
 
-            <div className="space-y-2 text-[11.5px] leading-[1.55] text-slate-900 font-sans">
-              <p className="text-slate-900">
-                ETB {formattedAmount} has been debited from{' '}
-                <strong className="font-bold text-slate-950">
-                  {senderDisplayName}
+            <div className="space-y-2 text-[12px] leading-[1.52] text-slate-800 font-sans">
+              <p>
+                <strong className="font-bold text-slate-900">
+                  ETB {formattedAmount}
                 </strong>{' '}
-                <span className="font-normal text-slate-900">
-                  {senderAccountDisplay}
-                </span>{' '}
+                has been debited from{' '}
+                <strong className="font-bold text-slate-900">
+                  {senderDisplayName} {senderAccountDisplay}
+                </strong>{' '}
                 for{' '}
-                <strong className="font-bold text-slate-950">
-                  {receiverDisplayName}
+                <strong className="font-bold text-slate-900">
+                  {receiverDisplayName} {receiverAccountDisplay}
                 </strong>{' '}
-                <span className="font-normal text-slate-900">
-                  {receiverAccountDisplay}
-                </span>{' '}
                 on{' '}
-                <span className="font-normal text-slate-900">
+                <strong className="font-bold text-slate-900">
                   {formattedDate}
-                </span>{' '}
+                </strong>{' '}
                 with transaction ID:{' '}
-                <strong className="font-bold text-slate-950">
-                  {refNo}
+                <strong className="font-bold text-slate-900">
+                  {refNo}.
                 </strong>
-                . Reason:{' '}
-                <span className="font-normal text-slate-900">
-                  {cleanReason}
-                </span>
               </p>
 
-              <p className="text-[11px] text-slate-800 font-normal leading-snug">
+              <p className="text-[12px] text-slate-800 leading-snug">
+                Reason: {cleanReason}
+              </p>
+
+              <p className="text-[11.5px] text-slate-800 font-normal leading-[1.45]">
                 Total Amount Debited: ETB{totalDebited.toFixed(2)} with Service Charge of ETB{serviceCharge.toFixed(2)}, VAT (15%) of ETB{vat.toFixed(2)} and Disaster Recovery (5%) of ETB{disasterRecovery.toFixed(2)}.
               </p>
             </div>
 
-            {/* Centered Clean QR Code */}
-            <div className="flex flex-col items-center justify-center pt-1 space-y-2">
-              {qrCodeDataUrl ? (
-                <img
-                  src={qrCodeDataUrl}
-                  alt="CBE Verification QR Code"
-                  className="w-36 h-36 sm:w-40 sm:h-40 object-contain select-none"
-                />
-              ) : (
-                <div className="w-36 h-36 bg-slate-100 rounded-lg animate-pulse" />
-              )}
+            {/* Centered Framed QR Code + CBE Branding */}
+            <div className="flex flex-col items-center justify-center pt-1.5 space-y-2.5">
+              <div className="bg-white p-2 rounded-xl border border-slate-600/80 inline-flex items-center justify-center shadow-2xs">
+                {qrCodeDataUrl ? (
+                  <img
+                    src={qrCodeDataUrl}
+                    alt="CBE Verification QR Code"
+                    className="w-32 h-32 object-contain select-none"
+                  />
+                ) : (
+                  <div className="w-32 h-32 bg-slate-100 rounded-md animate-pulse" />
+                )}
+              </div>
 
-              <div className="flex items-center gap-2.5 pt-0.5 pointer-events-none select-none">
-                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0">
-                  <CbeLogo isDarkBg={false} size="sm" className="w-9 h-9 shrink-0" />
+              <div className="flex items-center gap-2 pt-0.5 pointer-events-none select-none">
+                <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
+                  <CbeLogo isDarkBg={false} size="sm" className="w-8 h-8 shrink-0" />
                 </div>
                 <div>
-                  <h4 className="text-[11.5px] font-bold text-slate-800 font-serif leading-tight">
+                  <h4 className="text-[11.5px] font-bold text-slate-800 leading-tight">
                     Commercial Bank of Ethiopia
                   </h4>
-                  <p className="text-[9px] text-slate-500 font-mono tracking-tight">
+                  <p className="text-[9.5px] text-slate-500 leading-tight">
                     The bank you can always rely on!
                   </p>
                 </div>
@@ -347,39 +340,39 @@ export const CbeSuccessScreen: React.FC<CbeSuccessScreenProps> = ({
           )}
         </div>
 
-        <div className="space-y-2 pt-1 shrink-0">
+        <div className="space-y-3 pt-2 shrink-0">
           {/* 3 Action Buttons Row: Receipt, Screenshot, Share */}
           <div className="flex items-center justify-around gap-2 px-1">
             <button
               onClick={onOpenReceiptDetails}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 hover:text-[#701484] hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11.5px] font-medium text-slate-700 hover:text-[#4b1a85] hover:bg-slate-200/50 transition-all cursor-pointer"
             >
-              <Receipt className="w-4 h-4 text-slate-900 stroke-[2.2]" />
+              <Receipt className="w-4 h-4 text-slate-700 stroke-[2]" />
               <span>Receipt</span>
             </button>
 
             <button
               onClick={handleScreenshot}
               disabled={isSavingShot}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 hover:text-[#701484] hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11.5px] font-medium text-slate-700 hover:text-[#4b1a85] hover:bg-slate-200/50 transition-all cursor-pointer"
             >
-              <ScreenshotViewfinderIcon className="w-4 h-4 text-slate-900" />
+              <ScreenshotViewfinderIcon className="w-4 h-4 text-slate-700" />
               <span>Screenshot</span>
             </button>
 
             <button
               onClick={handleShare}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-800 hover:text-[#701484] hover:bg-slate-50 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11.5px] font-medium text-slate-700 hover:text-[#4b1a85] hover:bg-slate-200/50 transition-all cursor-pointer"
             >
-              <Share2 className="w-4 h-4 text-slate-900 stroke-[2.2]" />
+              <Share2 className="w-4 h-4 text-slate-700 stroke-[2]" />
               <span>Share</span>
             </button>
           </div>
 
-          {/* Gray Close Button */}
+          {/* Wide Capsule Pill Close Button */}
           <button
             onClick={onClose}
-            className="w-full py-3 px-6 rounded-2xl bg-[#e6e8eb] hover:bg-[#d8dade] active:scale-[0.99] text-slate-700 font-bold text-sm transition-all cursor-pointer shadow-xs"
+            className="w-full py-2.5 px-6 rounded-full bg-[#d4d7de] hover:bg-[#c8ccd4] active:scale-[0.99] text-[#3e1772] font-medium text-[13px] transition-all cursor-pointer"
           >
             Close
           </button>

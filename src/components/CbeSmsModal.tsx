@@ -32,7 +32,7 @@ export const CbeSmsModal: React.FC<CbeSmsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
-      <div className="w-full max-w-[420px] h-[100dvh] sm:h-[820px] sm:max-h-[92dvh] bg-[#16130b] text-[#e7e1cf] flex flex-col mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-text">
+      <div className="w-full sm:max-w-[390px] h-[100dvh] sm:h-[780px] sm:max-h-[92dvh] bg-[#16130b] text-[#e7e1cf] flex flex-col mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-text">
         {/* Top Android Messages Bar matching reference screenshot */}
         <div className="bg-[#1b180e] px-3.5 py-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div className="flex items-center gap-3">

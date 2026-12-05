@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import {
   ChevronLeft,
   Search,
-  ArrowLeftRight,
-  Wallet,
   Coins,
   ChevronRight,
   X,
@@ -11,7 +9,6 @@ import {
   User,
   Banknote,
   AlertCircle,
-  Loader2,
   Building2,
   Check,
   Eye,
@@ -21,6 +18,7 @@ import { CbeAccount, Language, Transaction } from '../types/banking';
 import { generateSecurityHash } from '../utils/smsParser';
 import { formatEnglishNameOnly } from '../utils/userDatabase';
 import { CbePaymentConfirmFlow } from './CbePaymentConfirmFlow';
+import { CbeLoadingOverlay } from './CbeLoadingOverlay';
 
 interface CbeOtherTransfersScreenProps {
   currentLang: Language;
@@ -97,7 +95,6 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
   const [remark, setRemark] = useState('MB transfer');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [loadingStep, setLoadingStep] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [hideFromBalance, setHideFromBalance] = useState(true);
@@ -183,8 +180,6 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
         ? selectedBank.nameEn
         : options.find((o) => o.id === selectedOption)?.title || 'Other Transfer';
 
-    setLoadingStep(`Processing ${bankOrWalletName} Transfer...`);
-
     setTimeout(() => {
       setLoading(false);
       const ftCode = `FT26${Math.floor(10000000 + Math.random() * 90000000)}`;
@@ -227,9 +222,9 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
     : phoneOrAcc || '****';
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-[#74117c] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans">
-      {/* Header Bar matching image.png */}
-      <div className="bg-[#74117c] px-5 pt-5 pb-4 flex items-center justify-between text-white shrink-0">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-[#4a147b] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans">
+      {/* Header Bar */}
+      <div className="bg-gradient-to-b from-[#4a147b] to-[#3f106b] px-4 pt-3.5 pb-3.5 flex items-center justify-between text-white shrink-0">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
@@ -252,7 +247,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
 
       {/* Optional Search Bar */}
       {showSearch && (
-        <div className="px-5 pb-4 bg-[#74117c] animate-in slide-in-from-top duration-200">
+        <div className="px-5 pb-4 bg-[#461a84] animate-in slide-in-from-top duration-200">
           <input
             type="text"
             value={searchQuery}
@@ -263,8 +258,8 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
         </div>
       )}
 
-      {/* Main Container Sheet matching image.png */}
-      <div className="bg-[#f8f9fa] rounded-t-[36px] pt-6 px-4 pb-8 flex-1 min-h-0 flex flex-col overflow-y-auto space-y-3.5">
+      {/* Main Container Sheet */}
+      <div className="bg-[#e9edf2] rounded-t-[28px] pt-5 px-4 pb-8 flex-1 min-h-0 flex flex-col overflow-y-auto space-y-3 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {filteredOptions.map((opt) => (
           <div
             key={opt.id}
@@ -276,7 +271,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                 {opt.icon}
               </div>
               <div>
-                <div className="text-base font-extrabold text-slate-800 group-hover:text-[#74117c] transition-colors">
+                <div className="text-base font-extrabold text-slate-800 group-hover:text-[#461a84] transition-colors">
                   {opt.title}
                 </div>
                 <div className="text-xs text-slate-400 font-semibold mt-1">
@@ -285,7 +280,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
               </div>
             </div>
 
-            <div className="text-[#74117c]">
+            <div className="text-[#461a84]">
               <ChevronRight className="w-6 h-6 stroke-[2.8]" />
             </div>
           </div>
@@ -304,7 +299,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
           <div className="bg-white w-full rounded-t-3xl p-5 space-y-4 max-h-[85%] flex flex-col shadow-2xl animate-in slide-in-from-bottom duration-250">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-[#74117c]" />
+                <Building2 className="w-5 h-5 text-[#461a84]" />
                 <h3 className="text-sm font-bold text-slate-800">
                   Select Destination Bank
                 </h3>
@@ -325,7 +320,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                 value={bankSearchQuery}
                 onChange={(e) => setBankSearchQuery(e.target.value)}
                 placeholder="Search bank name (e.g. Awash, Dashen, Abyssinia)..."
-                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#74117c]"
+                className="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800 outline-none focus:border-[#461a84]"
               />
             </div>
 
@@ -340,12 +335,12 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                   }}
                   className={`p-3 rounded-xl border flex items-center justify-between text-xs font-semibold cursor-pointer transition-all ${
                     selectedBank.id === b.id
-                      ? 'border-[#74117c] bg-purple-50/60 text-[#74117c]'
+                      ? 'border-[#461a84] bg-purple-50/60 text-[#461a84]'
                       : 'border-slate-100 bg-white text-slate-800 hover:border-slate-200'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#74117c] font-bold text-[10px] flex items-center justify-center shrink-0 font-mono">
+                    <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#461a84] font-bold text-[10px] flex items-center justify-center shrink-0 font-mono">
                       {b.code.slice(0, 3)}
                     </div>
                     <div>
@@ -355,7 +350,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                   </div>
 
                   {selectedBank.id === b.id && (
-                    <Check className="w-4 h-4 text-[#74117c] stroke-[3]" />
+                    <Check className="w-4 h-4 text-[#461a84] stroke-[3]" />
                   )}
                 </div>
               ))}
@@ -405,13 +400,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
               </div>
             )}
 
-            {loading ? (
-              <div className="py-12 flex flex-col items-center justify-center space-y-3 text-center">
-                <Loader2 className="w-10 h-10 text-[#74117c] animate-spin" />
-                <p className="text-xs font-bold text-slate-700">{loadingStep}</p>
-              </div>
-            ) : (
-              <form onSubmit={handleModalSubmit} className="space-y-3">
+            <form onSubmit={handleModalSubmit} className="space-y-3">
                 {/* From Account Card */}
                 <div className="bg-[#222933] text-white rounded-xl p-3 flex items-center justify-between shadow-xs">
                   <div>
@@ -455,10 +444,10 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                     <button
                       type="button"
                       onClick={() => setShowBankPicker(true)}
-                      className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between text-xs font-bold text-slate-800 hover:border-[#74117c] transition-all shadow-xs cursor-pointer"
+                      className="w-full p-3 bg-white border border-slate-200 rounded-xl flex items-center justify-between text-xs font-bold text-slate-800 hover:border-[#461a84] transition-all shadow-xs cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5">
-                        <Building2 className="w-4 h-4 text-[#74117c]" />
+                        <Building2 className="w-4 h-4 text-[#461a84]" />
                         <span>{selectedBank.nameEn} ({selectedBank.nameAm})</span>
                       </div>
                       <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -478,7 +467,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                         ? 'Telebirr Mobile Number (e.g. 0911824902)*'
                         : 'Account / Card Number*'
                     }
-                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#74117c] outline-none font-mono"
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#461a84] outline-none font-mono"
                   />
                 </div>
 
@@ -490,7 +479,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="Recipient Full Name (Optional)"
-                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#74117c] outline-none"
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#461a84] outline-none"
                   />
                 </div>
 
@@ -503,7 +492,7 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="Amount (ETB)*"
-                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#74117c] outline-none font-mono"
+                    className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#461a84] outline-none font-mono"
                   />
                 </div>
 
@@ -518,15 +507,16 @@ export const CbeOtherTransfersScreen: React.FC<CbeOtherTransfersScreenProps> = (
 
                 <button
                   type="submit"
-                  className="w-full py-3.5 bg-[#74117c] hover:bg-[#620d69] text-white font-semibold text-xs rounded-xl shadow-md transition-all cursor-pointer mt-2"
+                  className="w-full py-3.5 bg-[#461a84] hover:bg-[#3a146f] text-white font-semibold text-xs rounded-xl shadow-md transition-all cursor-pointer mt-2"
                 >
                   Send Transfer
                 </button>
               </form>
-            )}
           </div>
         </div>
       )}
+
+      <CbeLoadingOverlay visible={loading} />
 
       <CbePaymentConfirmFlow
         step={confirmStep}

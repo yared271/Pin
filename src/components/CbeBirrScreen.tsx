@@ -3,6 +3,7 @@ import { ChevronLeft, Search, Banknote } from 'lucide-react';
 import { CbeAccount, Language, Transaction } from '../types/banking';
 import { formatEnglishNameOnly } from '../utils/userDatabase';
 import { CbePaymentConfirmFlow } from './CbePaymentConfirmFlow';
+import { CbeLoadingOverlay } from './CbeLoadingOverlay';
 
 interface CbeBirrScreenProps {
   currentLang: Language;
@@ -25,6 +26,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
   const [selectedOption, setSelectedOption] = useState<string>('');
   const [amount, setAmount] = useState<string>('');
   const [error, setError] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
   const [confirmStep, setConfirmStep] = useState<'closed' | 'confirm' | 'pin'>('closed');
 
   const menuOptions = [
@@ -77,32 +79,37 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
     setConfirmStep('closed');
     const parsedAmount = parseFloat(amount);
     const receiver = getReceiverLabel();
-    const reference = 'FT26' + Math.floor(10000000 + Math.random() * 90000000);
+    setLoading(true);
 
-    const newTx: Transaction = {
-      id: reference,
-      referenceNumber: reference,
-      transferMode: 'cbe_birr',
-      accountId: account.id,
-      senderName: formatEnglishNameOnly(userName),
-      senderAccount: account.accountNumber,
-      receiverName: receiver,
-      receiverAccount: 'Wallet-7821',
-      receiverBank: 'CBE Birr',
-      amount: parsedAmount,
-      fee: 0,
-      vat: 0,
-      currency: 'ETB',
-      type: 'outflow',
-      category: 'Telebirr Transfer',
-      timestamp: new Date().toISOString(),
-      status: 'completed',
-      note: selectedOption,
-      hash: 'cbe-birr-hash-' + Math.random().toString(36).substring(2, 9),
-      channel: 'CBE Birr',
-    };
+    setTimeout(() => {
+      setLoading(false);
+      const reference = 'FT26' + Math.floor(10000000 + Math.random() * 90000000);
 
-    onTransferSuccess(newTx);
+      const newTx: Transaction = {
+        id: reference,
+        referenceNumber: reference,
+        transferMode: 'cbe_birr',
+        accountId: account.id,
+        senderName: formatEnglishNameOnly(userName),
+        senderAccount: account.accountNumber,
+        receiverName: receiver,
+        receiverAccount: 'Wallet-7821',
+        receiverBank: 'CBE Birr',
+        amount: parsedAmount,
+        fee: 0,
+        vat: 0,
+        currency: 'ETB',
+        type: 'outflow',
+        category: 'Telebirr Transfer',
+        timestamp: new Date().toISOString(),
+        status: 'completed',
+        note: selectedOption,
+        hash: 'cbe-birr-hash-' + Math.random().toString(36).substring(2, 9),
+        channel: 'CBE Birr',
+      };
+
+      onTransferSuccess(newTx);
+    }, 700);
   };
 
   const maskedFromAcc = account.accountNumber.length >= 5
@@ -110,9 +117,9 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
     : account.accountNumber;
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none animate-in fade-in">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-[#e9edf2] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none animate-in fade-in">
       {/* Header */}
-      <div className="bg-[#701484] text-white p-4 flex items-center justify-between shrink-0 shadow-md">
+      <div className="bg-gradient-to-b from-[#4a147b] to-[#3f106b] text-white p-3.5 flex items-center justify-between shrink-0 shadow-md">
         <div className="flex items-center gap-3">
           <button
             onClick={() => {
@@ -134,7 +141,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto bg-[#f8f9fa] p-4 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-[#e9edf2] p-4 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         {step === 1 ? (
           <div className="space-y-4 animate-in slide-in-from-right-4 duration-200">
             {menuOptions.map((opt) => (
@@ -144,7 +151,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
                 className="w-full bg-white p-4.5 rounded-3xl shadow-sm border border-slate-100 flex items-center justify-between hover:border-purple-300 hover:shadow-md transition-all text-left cursor-pointer active:scale-[0.99]"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-[#701484]/5 p-2 shadow-xs flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-2xl bg-[#461a84]/5 p-2 shadow-xs flex items-center justify-center shrink-0">
                     <img src="/cbe_birr.svg" className="w-full h-full object-contain" alt="CBE Birr" />
                   </div>
 
@@ -166,10 +173,10 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
           <div className="space-y-6 animate-in slide-in-from-right-4 duration-200 flex-1 flex flex-col justify-between">
             <div className="space-y-5">
               <div className="bg-purple-50/50 border border-purple-100 p-4 rounded-3xl">
-                <span className="text-[10px] text-[#701484] uppercase font-extrabold tracking-wider block mb-1">
+                <span className="text-[10px] text-[#461a84] uppercase font-extrabold tracking-wider block mb-1">
                   Selected Type
                 </span>
-                <h4 className="font-extrabold text-[#701484] text-[13px] leading-snug">
+                <h4 className="font-extrabold text-[#461a84] text-[13px] leading-snug">
                   {selectedOption}
                 </h4>
               </div>
@@ -181,7 +188,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
                   </label>
 
                   <div className="relative flex items-center">
-                    <div className="absolute left-3.5 w-9.5 h-9.5 rounded-full bg-purple-100/70 flex items-center justify-center text-[#701484]">
+                    <div className="absolute left-3.5 w-9.5 h-9.5 rounded-full bg-purple-100/70 flex items-center justify-center text-[#461a84]">
                       <Banknote className="w-5 h-5" />
                     </div>
 
@@ -195,7 +202,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
                         setAmount(e.target.value);
                         setError('');
                       }}
-                      className="w-full py-4.5 pl-15 pr-5 bg-white border border-slate-200 rounded-[22px] font-semibold text-slate-800 placeholder-slate-400 text-sm focus:border-[#701484] focus:ring-1 focus:ring-[#701484] outline-none transition-all shadow-2xs"
+                      className="w-full py-4.5 pl-15 pr-5 bg-white border border-slate-200 rounded-[22px] font-semibold text-slate-800 placeholder-slate-400 text-sm focus:border-[#461a84] focus:ring-1 focus:ring-[#461a84] outline-none transition-all shadow-2xs"
                     />
                   </div>
                 </div>
@@ -212,7 +219,7 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
               <button
                 onClick={handleContinue}
                 type="button"
-                className="w-full py-4 bg-[#701484] hover:bg-[#620d69] active:scale-[0.98] text-white font-extrabold text-sm rounded-full shadow-lg transition-all cursor-pointer text-center"
+                className="w-full py-4 bg-[#461a84] hover:bg-[#3a146f] active:scale-[0.98] text-white font-extrabold text-sm rounded-full shadow-lg transition-all cursor-pointer text-center"
               >
                 Continue
               </button>
@@ -220,6 +227,8 @@ export const CbeBirrScreen: React.FC<CbeBirrScreenProps> = ({
           </div>
         )}
       </div>
+
+      <CbeLoadingOverlay visible={loading} />
 
       <CbePaymentConfirmFlow
         step={confirmStep}

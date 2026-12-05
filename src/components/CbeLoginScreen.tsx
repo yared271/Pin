@@ -94,7 +94,7 @@ export const CbeLoginScreen: React.FC<CbeLoginScreenProps> = ({
   };
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none px-6 pt-3 pb-4">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none px-5 pt-3 pb-4">
       {/* 1. Top Bar: Bell (Left), English Dropdown (Center), Grid (Right) */}
       <div className="flex items-center justify-between pt-1">
         {/* Left: Notification Bell Button */}
@@ -211,7 +211,7 @@ export const CbeLoginScreen: React.FC<CbeLoginScreenProps> = ({
             <button
               type="button"
               onClick={handleBiometricsClick}
-              className="w-13 h-13 rounded-full bg-[#7a188a] hover:bg-[#6c157a] active:scale-95 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(122,24,138,0.25)] transition-transform cursor-pointer"
+              className="w-12 h-12 rounded-full bg-[#461a84] hover:bg-[#3a146f] active:scale-95 text-white flex items-center justify-center shadow-[0_4px_16px_rgba(70,26,132,0.28)] transition-transform cursor-pointer"
               title="Biometrics"
             >
               <Fingerprint className="w-7 h-7 stroke-[1.8]" />

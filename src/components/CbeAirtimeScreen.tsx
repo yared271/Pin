@@ -4,6 +4,7 @@ import { CbeAccount, Language, Transaction } from '../types/banking';
 import { generateSecurityHash } from '../utils/smsParser';
 import { formatEnglishNameOnly } from '../utils/userDatabase';
 import { CbePaymentConfirmFlow } from './CbePaymentConfirmFlow';
+import { CbeLoadingOverlay } from './CbeLoadingOverlay';
 
 export const EthioTelecomLogo: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
   <svg viewBox="0 0 100 100" className={className} xmlns="http://www.w3.org/2000/svg">
@@ -132,7 +133,7 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
       };
 
       onAirtimeSuccess(newTx);
-    }, 450);
+    }, 700);
   };
 
   const maskedFromAcc = account.accountNumber.length >= 5
@@ -140,9 +141,9 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
     : account.accountNumber;
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-[#e9edf2] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
       {/* Top Header */}
-      <div className="bg-[#701484] text-white pt-4 pb-3 px-4 flex items-center justify-between shadow-md shrink-0">
+      <div className="bg-gradient-to-b from-[#4a147b] to-[#3f106b] text-white pt-3.5 pb-3.5 px-4 flex items-center justify-between shadow-md shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -168,7 +169,7 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
             onClick={() => setSelectedProvider('ethio')}
             className={`w-full bg-white p-5 rounded-2xl border flex flex-col items-center justify-center text-center shadow-xs transition-all cursor-pointer h-32 ${
               selectedProvider === 'ethio'
-                ? 'border-[#701484] ring-2 ring-[#701484]/20'
+                ? 'border-[#461a84] ring-2 ring-[#461a84]/20'
                 : 'border-slate-200 hover:border-slate-300'
             }`}
           >
@@ -182,7 +183,7 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
             onClick={() => setSelectedProvider('safaricom')}
             className={`w-full bg-white p-5 rounded-2xl border flex flex-col items-center justify-center text-center shadow-xs transition-all cursor-pointer h-32 ${
               selectedProvider === 'safaricom'
-                ? 'border-[#701484] ring-2 ring-[#701484]/20'
+                ? 'border-[#461a84] ring-2 ring-[#461a84]/20'
                 : 'border-slate-200 hover:border-slate-300'
             }`}
           >
@@ -203,7 +204,7 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedProvider(null)}
-                className="text-[11px] text-[#701484] hover:underline"
+                className="text-[11px] text-[#461a84] hover:underline"
               >
                 Change
               </button>
@@ -223,10 +224,10 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
                   value={mobNo}
                   onChange={(e) => setMobNo(e.target.value)}
                   placeholder="Recharged Mobile Number"
-                  className="w-full px-4 py-3 bg-white border-2 border-[#701484] rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none font-mono"
+                  className="w-full px-4 py-3 bg-white border-2 border-[#461a84] rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none font-mono"
                 />
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#701484]">
-                  <User className="w-4.5 h-4.5 fill-[#701484]" />
+                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#461a84]">
+                  <User className="w-4.5 h-4.5 fill-[#461a84]" />
                 </div>
               </div>
 
@@ -247,16 +248,16 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="Amount (ETB)*"
-                  className="w-full px-4 py-3 bg-white border-2 border-[#701484] rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none font-mono"
+                  className="w-full px-4 py-3 bg-white border-2 border-[#461a84] rounded-xl text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none font-mono"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3.5 bg-[#701484] hover:bg-[#620d69] text-white font-bold text-xs rounded-full shadow-md transition-all cursor-pointer disabled:opacity-50 mt-2"
+                className="w-full py-3.5 bg-[#461a84] hover:bg-[#3a146f] text-white font-bold text-xs rounded-full shadow-md transition-all cursor-pointer disabled:opacity-70 mt-2"
               >
-                {loading ? 'Processing Recharge...' : 'Continue'}
+                Continue
               </button>
             </form>
           </div>
@@ -265,19 +266,21 @@ export const CbeAirtimeScreen: React.FC<CbeAirtimeScreenProps> = ({
 
       {/* Bottom Navigation Bar locked inside phone shell */}
       <div className="w-full bg-white border-t border-slate-100 py-2 px-6 flex items-center justify-around shrink-0 z-30">
-        <button onClick={onBack} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#f6ebd9] text-[#701484] text-xs font-bold cursor-pointer">
+        <button onClick={onBack} className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#f6ebd9] text-[#461a84] text-xs font-bold cursor-pointer">
           <Home className="w-4 h-4 stroke-[2.5]" />
           <span>Home</span>
         </button>
 
-        <button onClick={onBack} className="text-slate-400 hover:text-[#701484] cursor-pointer p-2 flex items-center justify-center">
+        <button onClick={onBack} className="text-slate-400 hover:text-[#461a84] cursor-pointer p-2 flex items-center justify-center">
           <Landmark className="w-5 h-5" />
         </button>
 
-        <button onClick={onBack} className="text-slate-400 hover:text-[#701484] cursor-pointer p-2 flex items-center justify-center">
+        <button onClick={onBack} className="text-slate-400 hover:text-[#461a84] cursor-pointer p-2 flex items-center justify-center">
           <Settings className="w-5 h-5" />
         </button>
       </div>
+
+      <CbeLoadingOverlay visible={loading} />
 
       <CbePaymentConfirmFlow
         step={confirmStep}

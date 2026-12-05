@@ -16,6 +16,7 @@ import { CbeAccount, Language, Transaction } from '../types/banking';
 import { formatCurrency, generateSecurityHash } from '../utils/smsParser';
 import { formatEnglishNameOnly } from '../utils/userDatabase';
 import { CbePaymentConfirmFlow } from './CbePaymentConfirmFlow';
+import { CbeLoadingOverlay } from './CbeLoadingOverlay';
 
 // Fallback Logos for the 8 Billers with higher fidelity SVGs
 export const EeuLogo: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
@@ -226,7 +227,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
       };
 
       onPaymentSuccess(newTx);
-    }, 450);
+    }, 700);
   };
 
   const selectedUtilObj = utilities.find(u => u.id === selectedUtility);
@@ -235,9 +236,9 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
     : account.accountNumber;
 
   return (
-    <div className="w-full max-w-[420px] min-h-[100dvh] sm:min-h-0 sm:h-[820px] sm:max-h-[92dvh] bg-white text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans">
+    <div className="w-full sm:max-w-[390px] min-h-[100dvh] sm:min-h-0 sm:h-[780px] sm:max-h-[92dvh] bg-[#e9edf2] text-slate-800 flex flex-col justify-between mx-auto relative sm:rounded-[32px] sm:border-[6px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans">
       {/* Top Header */}
-      <div className="bg-[#74117c] text-white pt-4 pb-4 px-4 shadow-md shrink-0">
+      <div className="bg-gradient-to-b from-[#4a147b] to-[#3f106b] text-white pt-3.5 pb-3.5 px-4 shadow-md shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
@@ -255,7 +256,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
       <div className="flex-1 min-h-0 p-4 space-y-4 overflow-y-auto">
         {!selectedUtility ? (
           <div className="space-y-3">
-            <div className="text-xs font-bold text-[#74117c] uppercase tracking-wider">
+            <div className="text-xs font-bold text-[#461a84] uppercase tracking-wider">
               {currentLang === 'am' ? 'አገልግሎት ይምረጡ' : 'Select Service Provider'}
             </div>
 
@@ -270,7 +271,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
                   }}
                   className={`w-full p-4 bg-white rounded-2xl shadow-xs border flex flex-col items-center justify-center text-center transition-all h-36 hover:shadow-md cursor-pointer ${
                     selectedUtility === util.id
-                      ? 'border-[#74117c] ring-2 ring-[#74117c]/10'
+                      ? 'border-[#461a84] ring-2 ring-[#461a84]/10'
                       : 'border-slate-100 hover:border-slate-200'
                   }`}
                 >
@@ -311,7 +312,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
               </div>
               <button
                 onClick={() => setSelectedUtility(null)}
-                className="text-xs font-bold text-[#74117c] hover:underline"
+                className="text-xs font-bold text-[#461a84] hover:underline"
               >
                 Change
               </button>
@@ -335,7 +336,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
                   value={customerRef}
                   onChange={(e) => setCustomerRef(e.target.value)}
                   placeholder="e.g. 10098273"
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:border-[#74117c] outline-none"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold focus:border-[#461a84] outline-none"
                 />
               </div>
 
@@ -349,7 +350,7 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
                   required
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold text-base focus:border-[#74117c] outline-none"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-mono font-bold text-base focus:border-[#461a84] outline-none"
                 />
               </div>
 
@@ -357,9 +358,9 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-[#74117c] hover:bg-[#600e67] text-white font-bold text-sm shadow-md shadow-[#74117c]/25 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full py-3.5 px-6 rounded-2xl bg-[#461a84] hover:bg-[#3a146f] text-white font-bold text-sm shadow-md shadow-[#461a84]/25 transition-all cursor-pointer disabled:opacity-70"
                 >
-                  {loading ? 'Processing Bill Payment...' : 'Pay Bill'}
+                  Pay Bill
                 </button>
               </div>
             </form>
@@ -371,6 +372,8 @@ export const CbeBillsScreen: React.FC<CbeBillsScreenProps> = ({
       <div className="p-4 text-center text-xs text-slate-400 border-t border-slate-200 shrink-0">
         Commercial Bank of Ethiopia · Direct Bill Pay
       </div>
+
+      <CbeLoadingOverlay visible={loading} />
 
       <CbePaymentConfirmFlow
         step={confirmStep}

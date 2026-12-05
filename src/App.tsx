@@ -482,7 +482,7 @@ export default function App() {
   }));
 
   return (
-    <div className="min-h-[100dvh] bg-white sm:bg-slate-950 flex items-center justify-center p-0 sm:p-4">
+    <div className="min-h-[100dvh] bg-[#e9edf2] sm:bg-slate-950 flex items-center justify-center p-0 sm:p-4">
       {/* 1. Register Screen */}
       {viewState === 'register' && (
         <CbeRegisterScreen
