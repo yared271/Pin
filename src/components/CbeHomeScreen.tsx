@@ -38,12 +38,16 @@ import {
   LogOut,
   UserCog,
   Sparkles,
+  User,
+  X,
 } from 'lucide-react';
 import { CbeLogo } from './CbeLogo';
-import { CbeAccount, Language } from '../types/banking';
+import { CbeAccount, Language, Transaction } from '../types/banking';
 import { formatCurrency } from '../utils/smsParser';
 import { formatEnglishNameOnly, formatCbeName } from '../utils/userDatabase';
+import { formatCbeSmsMessage, formatEtbNumber } from '../utils/cbeSmsFormatter';
 import { LanguageModal, EthiopiaFlagIcon, UsaFlagIcon } from './LanguageModal';
+import { CbeSmsModal } from './CbeSmsModal';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface CbeHomeScreenProps {
@@ -73,6 +77,8 @@ interface CbeHomeScreenProps {
   onOpenReceipt?: (tx: any) => void;
   userPin?: string;
   onUpdatePin?: (newPin: string) => void | Promise<void>;
+  latestIncomingSmsTx?: Transaction | null;
+  onDismissIncomingSms?: () => void;
 }
 
 export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
@@ -102,6 +108,8 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
   onOpenReceipt,
   userPin,
   onUpdatePin,
+  latestIncomingSmsTx = null,
+  onDismissIncomingSms,
 }) => {
   const [hideBalance, setHideBalance] = useState(true);
   const [copied, setCopied] = useState(false);
@@ -111,6 +119,8 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
   const [refreshToast, setRefreshToast] = useState(false);
   const [currentDateStr, setCurrentDateStr] = useState('');
   const [showLangModal, setShowLangModal] = useState(false);
+  const [showCbeSmsModal, setShowCbeSmsModal] = useState(false);
+  const [hasUnreadSms, setHasUnreadSms] = useState(false);
   const [activeNavTab, setActiveNavTab] = useState<'home' | 'transactions' | 'settings'>('home');
   const [txFilterType, setTxFilterType] = useState<'all' | 'debited' | 'credited'>('all');
   const [txSearchQuery, setTxSearchQuery] = useState('');
@@ -127,6 +137,12 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
   const [biometricEnabled, setBiometricEnabled] = useState(true);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [privacyModalType, setPrivacyModalType] = useState<'privacy' | 'terms'>('privacy');
+
+  useEffect(() => {
+    if (latestIncomingSmsTx) {
+      setHasUnreadSms(true);
+    }
+  }, [latestIncomingSmsTx]);
 
   useEffect(() => {
     const updateDateTime = () => {
@@ -217,8 +233,59 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
     }
   };
 
+  const latestSmsSourceTx: Transaction | null =
+    latestIncomingSmsTx || (transactions.length > 0 ? transactions[0] : null);
+  const homeSmsPreview = latestSmsSourceTx
+    ? formatCbeSmsMessage(latestSmsSourceTx, userName, account.accountNumber, account.balance)
+    : null;
+
   return (
     <div className="w-full max-w-[420px] h-[100dvh] sm:h-[820px] sm:max-h-[92dvh] bg-[#f8f9fa] text-slate-800 flex flex-col mx-auto relative sm:rounded-[36px] sm:border-[8px] sm:border-slate-900 shadow-2xl overflow-hidden font-sans select-none">
+      {/* Live Incoming CBE SMS Toast Notification */}
+      {latestIncomingSmsTx && !showCbeSmsModal && (
+        <div className="absolute top-3 left-3 right-3 z-50 bg-[#1b180e]/95 text-[#f3eee0] px-3.5 py-3 rounded-2xl shadow-2xl border border-[#c5ad69]/40 backdrop-blur-xs flex items-start gap-2.5 animate-in fade-in slide-in-from-top-4 duration-300">
+          <button
+            type="button"
+            onClick={() => {
+              setHasUnreadSms(false);
+              setShowCbeSmsModal(true);
+              onDismissIncomingSms?.();
+            }}
+            className="flex items-start gap-2.5 flex-1 min-w-0 text-left cursor-pointer"
+          >
+            <div className="w-8 h-8 rounded-full bg-[#b465f0] flex items-center justify-center text-[#1b180e] shrink-0 mt-0.5">
+              <User className="w-4 h-4 fill-[#1b180e]/85 stroke-[#1b180e]" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#e6d598]">
+                  CBE · New Message
+                </span>
+                <span className="text-[10px] text-[#5fc0d8] font-medium">
+                  1: Ethio telecom
+                </span>
+              </div>
+              <p className="text-[11.5px] leading-snug text-[#f3eee0] line-clamp-2 mt-0.5">
+                {formatCbeSmsMessage(
+                  latestIncomingSmsTx,
+                  userName,
+                  account.accountNumber,
+                  account.balance
+                ).bodyText}
+              </p>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onDismissIncomingSms?.()}
+            className="p-1 rounded-full text-[#afa995] hover:text-white hover:bg-white/10 shrink-0 cursor-pointer"
+            aria-label="Dismiss message"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Toast Notification when refreshed */}
       {refreshToast && (
         <div className="absolute top-12 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px] bg-slate-900/95 text-white px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-semibold backdrop-blur-xs border border-white/10 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -551,6 +618,60 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
               </button>
             </div>
           </div>
+
+          {/* CBE Text (SMS Alert Preview Card matching Android CBE SMS screen) */}
+          <button
+            type="button"
+            onClick={() => {
+              setHasUnreadSms(false);
+              setShowCbeSmsModal(true);
+              onDismissIncomingSms?.();
+            }}
+            className="w-full bg-[#1b180e] hover:bg-[#232016] text-[#f3eee0] rounded-2xl p-3.5 border border-[#c5ad69]/25 shadow-sm flex items-start gap-3 text-left transition-all active:scale-[0.99] cursor-pointer group"
+          >
+            <div className="relative shrink-0 mt-0.5">
+              <div className="w-10 h-10 rounded-full bg-[#b465f0] flex items-center justify-center text-[#1b180e]">
+                <User className="w-5 h-5 fill-[#1b180e]/85 stroke-[#1b180e]" />
+              </div>
+              {hasUnreadSms && (
+                <span className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#1b180e]" />
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[12.5px] font-bold text-[#f5efe0]">
+                    CBE
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#c5ad69]">
+                    · {currentLang === 'am' ? 'የባንክ መልዕክት' : 'CBE Text'}
+                  </span>
+                  {hasUnreadSms && (
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">
+                      Unread
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 text-[10px] text-[#afa995] shrink-0">
+                  <span>{homeSmsPreview?.timeLabel || '11:51 AM'}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-[#c5ad69] group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+              <p className="text-[11.5px] leading-snug text-[#ded7c3] line-clamp-2 mt-1">
+                {homeSmsPreview
+                  ? homeSmsPreview.bodyText
+                  : `Dear ${formatEnglishNameOnly(userName)} Your current balance is ETB${formatEtbNumber(account.balance)}. Thanks for Banking with CBE.`}
+              </p>
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-[10px] font-medium text-[#5fc0d8]">
+                  • 1: Ethio telecom
+                </span>
+                <span className="text-[10px] font-medium text-[#e6d598] underline">
+                  {currentLang === 'am' ? 'መልዕክቱን ክፈት' : 'Open SMS'}
+                </span>
+              </div>
+            </div>
+          </button>
 
           {/* 1. Primary 6 Main Service Cards */}
           <div className="grid grid-cols-2 gap-3 pt-1">
@@ -1431,6 +1552,17 @@ export const CbeHomeScreen: React.FC<CbeHomeScreenProps> = ({
           }
         }}
         onClose={() => setShowLangModal(false)}
+      />
+
+      {/* Full CBE SMS / Text Thread Modal matching reference screenshot */}
+      <CbeSmsModal
+        isOpen={showCbeSmsModal}
+        onClose={() => setShowCbeSmsModal(false)}
+        userName={userName}
+        account={account}
+        transactions={transactions}
+        currentLang={currentLang}
+        onOpenReceipt={onOpenReceipt}
       />
 
       {/* 4. Complete, Gorgeous interactive CBE Privacy Policy & Terms Modal */}

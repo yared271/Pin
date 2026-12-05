@@ -134,38 +134,67 @@ export default function App() {
   const [showCashOutModal, setShowCashOutModal] = useState(false);
   const [showMiniStatementModal, setShowMiniStatementModal] = useState(false);
 
-  const lastPinUpdateAtRef = useRef<number>(0);
+  const [latestIncomingSmsTx, setLatestIncomingSmsTx] = useState<Transaction | null>(null);
+  const lastLocalMutationAtRef = useRef<number>(0);
+  const seenTxIdsRef = useRef<Set<string> | null>(null);
 
   // State synchronization with user database & backend
   const fetchState = async () => {
-    if (!activeUserPhone) return;
-    // Skip poll briefly right after a local PIN update so server state cannot overwrite it mid-flight
-    if (Date.now() - lastPinUpdateAtRef.current < 5000) return;
+    const targetPhone = (activeUserPhone || userProfile.phone || '').trim();
+    if (!targetPhone) return;
+    // Skip poll briefly right after a local PIN/transfer update so server state cannot overwrite it mid-flight
+    if (Date.now() - lastLocalMutationAtRef.current < 5000) return;
 
     // 1. Sync from local user database
-    const localUser = getUserByPhone(activeUserPhone);
+    const localUser = getUserByPhone(targetPhone);
     if (localUser) {
       setUserProfile(localUser.userProfile);
       setAccounts(localUser.accounts);
       setTransactions(localUser.transactions);
+      if (seenTxIdsRef.current === null) {
+        seenTxIdsRef.current = new Set((localUser.transactions || []).map((t) => t.id));
+      }
     }
 
     // 2. Also check backend server if reachable
     try {
-      const res = await fetch(`/api/state?phone=${encodeURIComponent(activeUserPhone)}`);
+      const res = await fetch(`/api/state?phone=${encodeURIComponent(targetPhone)}`);
       if (res.ok) {
         const data = await res.json();
-        if (Date.now() - lastPinUpdateAtRef.current < 5000) return;
+        if (Date.now() - lastLocalMutationAtRef.current < 5000) return;
         if (data && data.userProfile) {
+          const serverTxs: Transaction[] = Array.isArray(data.transactions) ? data.transactions : [];
+          if (seenTxIdsRef.current !== null) {
+            const newlyCredited = serverTxs.find(
+              (tx) => tx.type === 'inflow' && !seenTxIdsRef.current!.has(tx.id)
+            );
+            if (newlyCredited) {
+              setLatestIncomingSmsTx(newlyCredited);
+            }
+          }
+          seenTxIdsRef.current = new Set(serverTxs.map((t) => t.id));
+
           setUserProfile(data.userProfile);
           setAccounts(data.accounts);
-          setTransactions(data.transactions);
-          updateUserRecord(activeUserPhone, {
+          setTransactions(serverTxs);
+          updateUserRecord(targetPhone, {
             userProfile: data.userProfile,
             accounts: data.accounts,
-            transactions: data.transactions,
+            transactions: serverTxs,
           });
         }
+      } else if (res.status === 404 && localUser) {
+        // Push local user record to server so cross-account transfers work immediately
+        await fetch('/api/state/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: targetPhone,
+            userProfile: localUser.userProfile,
+            accounts: localUser.accounts,
+            transactions: localUser.transactions,
+          }),
+        });
       }
     } catch (err) {
       // Offline / Static Vercel hosting mode - data is safely maintained in localStorage
@@ -173,6 +202,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    seenTxIdsRef.current = null;
     fetchState();
   }, [activeUserPhone]);
 
@@ -182,7 +212,7 @@ export default function App() {
   }, [activeUserPhone]);
 
   const handleUpdatePin = async (newPin: string) => {
-    lastPinUpdateAtRef.current = Date.now();
+    lastLocalMutationAtRef.current = Date.now();
     const targetPhone = (activeUserPhone || userProfile.phone || '0911824902').trim();
     const updatedProfile = { ...userProfile, phone: targetPhone, pin: newPin };
 
@@ -341,11 +371,19 @@ export default function App() {
   };
 
   const handleAddTransaction = async (newTx: Transaction) => {
+    lastLocalMutationAtRef.current = Date.now();
+    const targetPhone = (activeUserPhone || userProfile.phone || '0911824902').trim();
+    if (!activeUserPhone) {
+      setActiveUserPhone(targetPhone);
+      localStorage.setItem('cbe_active_user_phone', targetPhone);
+    }
+
     // 1. Process transfer in local database: debits sender, and credits receiver if receiver exists!
     try {
-      const transferRes = executeBirrTransfer(activeUserPhone, newTx);
+      const transferRes = executeBirrTransfer(targetPhone, newTx);
       setAccounts(transferRes.senderAccounts);
       setTransactions(transferRes.senderTransactions);
+      seenTxIdsRef.current = new Set(transferRes.senderTransactions.map((t) => t.id));
     } catch (err) {
       console.error('Local transfer error:', err);
       // Fallback deduction
@@ -362,17 +400,29 @@ export default function App() {
       });
     }
 
-    // 2. Sync to server
+    // 2. Sync to server database (atomic debit + receiver credit)
     try {
       const res = await fetch('/api/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ senderPhone: activeUserPhone, transaction: newTx }),
+        body: JSON.stringify({
+          senderPhone: targetPhone,
+          senderProfile: { ...userProfile, phone: targetPhone },
+          transaction: newTx,
+        }),
       });
       if (res.ok) {
         const data = await res.json();
+        lastLocalMutationAtRef.current = Date.now();
         if (data.senderAccounts) setAccounts(data.senderAccounts);
-        if (data.senderTransactions) setTransactions(data.senderTransactions);
+        if (data.senderTransactions) {
+          setTransactions(data.senderTransactions);
+          seenTxIdsRef.current = new Set(data.senderTransactions.map((t: Transaction) => t.id));
+          updateUserRecord(targetPhone, {
+            accounts: data.senderAccounts,
+            transactions: data.senderTransactions,
+          });
+        }
       }
     } catch (err) {
       console.warn('Backend transfer failed, offline mode utilized:', err);
@@ -461,6 +511,8 @@ export default function App() {
           onLogout={() => setViewState('login')}
           transactions={transactions}
           onOpenReceipt={(tx) => setActiveReceiptModalTx(tx)}
+          latestIncomingSmsTx={latestIncomingSmsTx}
+          onDismissIncomingSms={() => setLatestIncomingSmsTx(null)}
         />
       )}
 

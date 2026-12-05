@@ -13,6 +13,7 @@ import {
   Eye,
   EyeOff,
   Wallet,
+  CheckCircle2,
 } from 'lucide-react';
 import { CbeAccount, Language, Transaction } from '../types/banking';
 import { generateSecurityHash } from '../utils/smsParser';
@@ -64,6 +65,9 @@ export const CbeTransferScreen: React.FC<CbeTransferScreenProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingStep, setLoadingStep] = useState('');
+  const [isVerifiedAccount, setIsVerifiedAccount] = useState(false);
+  const [isLookingUp, setIsLookingUp] = useState(false);
+  const lookupSeqRef = useRef(0);
 
   // Persistent Recent Transfers state
   const [recentTransfers, setRecentTransfers] = useState<RecentTransferItem[]>(() => {
@@ -103,34 +107,62 @@ export const CbeTransferScreen: React.FC<CbeTransferScreenProps> = ({
   const handleAccountChange = (val: string) => {
     const clean = val.replace(/\D/g, '').slice(0, 13);
     setAccountNumber(clean);
+    setIsVerifiedAccount(false);
+    lookupSeqRef.current += 1;
+    const seq = lookupSeqRef.current;
 
-    if (clean.length >= 9) {
-      const match = findUserByAccountOrPhone(clean);
-      if (match && match.userProfile.fullName) {
-        setRecipientName(formatEnglishNameOnly(match.userProfile.fullName));
+    if (clean.length < 9) {
+      setIsLookingUp(false);
+      return;
+    }
+
+    const match = findUserByAccountOrPhone(clean);
+    if (match && match.userProfile.fullName) {
+      setRecipientName(formatEnglishNameOnly(match.userProfile.fullName));
+      setIsVerifiedAccount(true);
+    } else {
+      const verified = VERIFIED_CBE_BENEFICIARIES.find(
+        (b) => b.accountNumber === clean || b.phone === clean
+      );
+      if (verified) {
+        setRecipientName(formatEnglishNameOnly(verified.fullName));
+        setIsVerifiedAccount(true);
       } else {
-        const verified = VERIFIED_CBE_BENEFICIARIES.find(
-          (b) => b.accountNumber === clean || b.phone === clean
-        );
-        if (verified) {
-          setRecipientName(formatEnglishNameOnly(verified.fullName));
-        } else {
-          const sampleNames = [
-            'Selamawit Tadesse Haile',
-            'Mikyas Kassa Birhanu',
-            'Dawit Kebede Asfaw',
-            'Abebe Bikila Gebre',
-            'Bethel Worku Mekonnen',
-            'Chala Tolossa Dadi',
-            'Ermias Bekele Wolde',
-            'Tigist Mengistu Bekele',
-          ];
-          const hashIdx =
-            clean.split('').reduce((acc, c) => acc + parseInt(c, 10), 0) % sampleNames.length;
-          setRecipientName(sampleNames[hashIdx]);
-        }
+        const sampleNames = [
+          'Selamawit Tadesse Haile',
+          'Mikyas Kassa Birhanu',
+          'Dawit Kebede Asfaw',
+          'Abebe Bikila Gebre',
+          'Bethel Worku Mekonnen',
+          'Chala Tolossa Dadi',
+          'Ermias Bekele Wolde',
+          'Tigist Mengistu Bekele',
+        ];
+        const hashIdx =
+          clean.split('').reduce((acc, c) => acc + parseInt(c, 10), 0) % sampleNames.length;
+        setRecipientName(sampleNames[hashIdx]);
       }
     }
+
+    // Query backend /api/lookup so accounts registered across browsers/sessions resolve live
+    setIsLookingUp(true);
+    fetch(`/api/lookup?identifier=${encodeURIComponent(clean)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (seq !== lookupSeqRef.current) return;
+        if (data && data.found && data.fullName) {
+          setRecipientName(formatEnglishNameOnly(data.fullName));
+          setIsVerifiedAccount(true);
+        }
+      })
+      .catch(() => {
+        // Offline/static mode already resolved locally above
+      })
+      .finally(() => {
+        if (seq === lookupSeqRef.current) {
+          setIsLookingUp(false);
+        }
+      });
   };
 
   const handleSelectRecent = (item: RecentTransferItem) => {
@@ -138,6 +170,7 @@ export const CbeTransferScreen: React.FC<CbeTransferScreenProps> = ({
     setAccountType('other');
     setAccountNumber(item.fullAccount);
     setRecipientName(formatEnglishNameOnly(item.name));
+    setIsVerifiedAccount(true);
     setTimeout(() => {
       amountInputRef.current?.focus();
       amountInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -435,17 +468,36 @@ export const CbeTransferScreen: React.FC<CbeTransferScreenProps> = ({
               </div>
 
               {/* Input 2: Recipient Full Name */}
-              <div className="relative">
-                <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                  <User className="w-5 h-5 stroke-[1.8]" />
+              <div className="space-y-1">
+                <div className="relative">
+                  <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                    <User className="w-5 h-5 stroke-[1.8]" />
+                  </div>
+                  <input
+                    type="text"
+                    value={recipientName}
+                    onChange={(e) => setRecipientName(e.target.value)}
+                    placeholder="Enter Recipient Full Name*"
+                    className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#74117c] focus:ring-1 focus:ring-[#74117c] outline-none transition-all shadow-xs"
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder="Enter Recipient Full Name*"
-                  className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#74117c] focus:ring-1 focus:ring-[#74117c] outline-none transition-all shadow-xs"
-                />
+                {isLookingUp ? (
+                  <div className="flex items-center gap-1.5 px-2 text-[10.5px] text-slate-500 font-medium">
+                    <Loader2 className="w-3 h-3 animate-spin text-[#701484]" />
+                    <span>
+                      {currentLang === 'am' ? 'ሒሳብን በማረጋገጥ ላይ...' : 'Verifying CBE account...'}
+                    </span>
+                  </div>
+                ) : isVerifiedAccount && accountType === 'other' ? (
+                  <div className="flex items-center gap-1.5 px-2 text-[10.5px] text-emerald-700 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>
+                      {currentLang === 'am'
+                        ? 'የተረጋገጠ የንግድ ባንክ ሒሳብ (ብር በቀጥታ ይገባል)'
+                        : 'Verified CBE Account — live balance credit enabled'}
+                    </span>
+                  </div>
+                ) : null}
               </div>
 
               {/* Input 3: Amount */}

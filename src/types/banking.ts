@@ -61,6 +61,7 @@ export interface Transaction {
   payerPhone?: string;
   payeePhone?: string;
   rawSms?: string;
+  balanceAfter?: number;
   hash: string;
   channel: 'CBE Mobile App' | 'CBE Birr' | 'Internet Banking' | 'USSD *889#' | 'EthSwitch';
 }

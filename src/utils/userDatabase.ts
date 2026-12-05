@@ -270,20 +270,27 @@ export function executeBirrTransfer(
   receiverName?: string;
 } {
   const users = getAllUsers();
-  const sender = getUserByPhone(senderPhone);
-  
+  const sender = getUserByPhone(senderPhone || '0911824902');
+
   if (!sender) {
     throw new Error('Sender account not found');
   }
 
   const amount = Number(transaction.amount);
   const totalCost = amount + (transaction.fee || 0) + (transaction.vat || 0);
+  const targetSenderAcc =
+    sender.accounts.find((a) => a.id === transaction.accountId) ||
+    sender.accounts.find((a) => a.isPrimary) ||
+    sender.accounts[0];
+
+  let senderBalanceAfter = targetSenderAcc ? targetSenderAcc.balance : 0;
 
   // 1. Deduct from sender's account
   const updatedSenderAccounts = sender.accounts.map((acc) => {
-    if (acc.id === transaction.accountId || acc.isPrimary) {
+    if (targetSenderAcc && acc.id === targetSenderAcc.id) {
       const newBal = Math.max(0, acc.balance - totalCost);
-      return { ...acc, balance: Number(newBal.toFixed(2)) };
+      senderBalanceAfter = Number(newBal.toFixed(2));
+      return { ...acc, balance: senderBalanceAfter };
     }
     return acc;
   });
@@ -292,6 +299,7 @@ export function executeBirrTransfer(
     ...transaction,
     type: 'outflow',
     timestamp: new Date().toISOString(),
+    balanceAfter: senderBalanceAfter,
   };
 
   const updatedSenderTransactions = [senderTx, ...sender.transactions];
@@ -300,7 +308,10 @@ export function executeBirrTransfer(
   users[sender.userProfile.phone] = sender;
 
   // 2. Check if receiver is a registered user
-  const receiverUser = findUserByAccountOrPhone(transaction.receiverAccount);
+  const recIdentifier = transaction.receiverAccount || transaction.payeePhone || '';
+  const receiverUser = findUserByAccountOrPhone(recIdentifier);
+  const isP2pCbeOrBirr =
+    transaction.transferMode === 'cbe_to_cbe' || transaction.transferMode === 'cbe_birr';
   let receiverFound = false;
   let receiverName: string | undefined;
 
@@ -308,11 +319,21 @@ export function executeBirrTransfer(
     receiverFound = true;
     receiverName = receiverUser.userProfile.fullName;
 
-    // Credit receiver's primary account
+    const creditToWallet = transaction.transferMode === 'cbe_birr';
+    const targetRecAcc =
+      (creditToWallet
+        ? receiverUser.accounts.find((a) => a.id === 'cbe-birr')
+        : receiverUser.accounts.find((a) => a.id === 'cbe-primary' || a.isPrimary)) ||
+      receiverUser.accounts[0];
+
+    let receiverBalanceAfter = targetRecAcc ? targetRecAcc.balance : 0;
+
+    // Credit receiver's matching account
     receiverUser.accounts = receiverUser.accounts.map((acc) => {
-      if (acc.id === 'cbe-primary' || acc.isPrimary) {
+      if (targetRecAcc && acc.id === targetRecAcc.id) {
         const newBal = acc.balance + amount;
-        return { ...acc, balance: Number(newBal.toFixed(2)) };
+        receiverBalanceAfter = Number(newBal.toFixed(2));
+        return { ...acc, balance: receiverBalanceAfter };
       }
       return acc;
     });
@@ -322,23 +343,25 @@ export function executeBirrTransfer(
       ...transaction,
       id: `FT-IN-${Date.now().toString(36).toUpperCase()}`,
       referenceNumber: transaction.referenceNumber,
+      accountId: targetRecAcc ? targetRecAcc.id : 'cbe-primary',
       senderName: sender.userProfile.fullName,
       senderAccount: `ETB-${sender.userProfile.accountNumber.slice(-4)}`,
       receiverName: receiverUser.userProfile.fullName,
       receiverAccount: `ETB-${receiverUser.userProfile.accountNumber.slice(-4)}`,
       type: 'inflow',
-      category: 'CBE to CBE Transfer',
+      category: creditToWallet ? 'Telebirr Transfer' : 'CBE to CBE Transfer',
       timestamp: new Date().toISOString(),
       fee: 0,
       vat: 0,
       status: 'completed',
+      balanceAfter: receiverBalanceAfter,
     };
 
     receiverUser.transactions = [receiverTx, ...receiverUser.transactions];
     users[receiverUser.userProfile.phone] = receiverUser;
-  } else if (transaction.receiverAccount) {
+  } else if (isP2pCbeOrBirr && recIdentifier) {
     // If receiver is not yet registered in local database, auto-seed account so funds exist
-    const cleanReceiver = transaction.receiverAccount.replace(/\D/g, '');
+    const cleanReceiver = recIdentifier.replace(/\D/g, '');
     if (cleanReceiver.length >= 9) {
       const isPhone = cleanReceiver.startsWith('09') || cleanReceiver.startsWith('07') || cleanReceiver.length === 10;
       const targetPhone = isPhone ? cleanReceiver : `09${cleanReceiver.slice(-8)}`;
@@ -350,7 +373,7 @@ export function executeBirrTransfer(
           fullName: newReceiverName,
           accountNumber: targetAcc,
           phone: targetPhone,
-          pin: '1234',
+          pin: '123456',
         },
         accounts: [
           {
@@ -360,9 +383,20 @@ export function executeBirrTransfer(
             accountNumber: targetAcc,
             accountTypeEn: `Saving Account - ${targetAcc.slice(0, 1)}*********${targetAcc.slice(-4)}`,
             accountTypeAm: `የቁጠባ ሒሳብ - ${targetAcc.slice(0, 1)}*********${targetAcc.slice(-4)}`,
-            balance: amount,
+            balance: Number(amount.toFixed(2)),
             currency: 'ETB',
             isPrimary: true,
+          },
+          {
+            id: 'cbe-birr',
+            nameEn: 'CBE Birr Wallet',
+            nameAm: 'ንግድ ባንክ ብር (CBE Birr)',
+            accountNumber: targetPhone,
+            accountTypeEn: 'Mobile Wallet Account',
+            accountTypeAm: 'የሞባይል ዋሌት ሒሳብ',
+            balance: 14820.5,
+            currency: 'ETB',
+            isPrimary: false,
           }
         ],
         transactions: [
@@ -370,8 +404,16 @@ export function executeBirrTransfer(
             ...transaction,
             id: `FT-IN-${Date.now().toString(36).toUpperCase()}`,
             senderName: sender.userProfile.fullName,
+            senderAccount: `ETB-${sender.userProfile.accountNumber.slice(-4)}`,
+            receiverName: newReceiverName,
+            receiverAccount: `ETB-${targetAcc.slice(-4)}`,
             type: 'inflow',
+            category: 'CBE to CBE Transfer',
             timestamp: new Date().toISOString(),
+            fee: 0,
+            vat: 0,
+            status: 'completed',
+            balanceAfter: Number(amount.toFixed(2)),
           }
         ]
       };
